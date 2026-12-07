@@ -4,7 +4,7 @@
 //
 // Keep titles <= ~60 characters and descriptions <= ~155 so Google shows them in full.
 
-export const SITE = 'https://campusbull.com'
+export const SITE = 'https://www.campusbull.com'
 
 export const SEO_PAGES = [
   {
