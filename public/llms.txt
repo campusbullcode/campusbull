@@ -191,3 +191,13 @@ Other documents that may be needed:
 - College cut-offs are from official MCC and state counselling records
 - Counselling schedules change each year — verify on official MCC/state portals
 - Always cross-check with official sources: mcc.nic.in, state counselling portals, neet.nta.ac.in
+
+
+## Key pages
+- NEET UG counselling: https://campusbull.com/neet-ug-counselling
+- NEET PG counselling: https://campusbull.com/neet-pg-counselling
+- NEET UG mock tests (CBT mode, papers 2021-2025): https://campusbull.com/neet-ug-mock-test
+- NEET PG mock tests (CBT mode, papers 2018-2024): https://campusbull.com/neet-pg-mock-test
+- NEET CBT mode mock tests: https://campusbull.com/neet-cbt-mock-test
+- NEET rank predictor: https://campusbull.com/neet-rank-predictor
+- NEET college predictor: https://campusbull.com/neet-college-predictor

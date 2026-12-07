@@ -1,4 +1,8 @@
+import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import SeoPage from './pages/SeoPage'
+import { SEO_PAGES } from './constants/seoPages'
+import { trackPageView } from './utils/analytics'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import Layout from './components/Layout'
 import UgOnly from './components/UgOnly'
@@ -105,14 +109,24 @@ const AppRoutes = () => {
         </ProtectedRoute>
       } />
       
+      {/* Public, indexable SEO landing pages (also pre-rendered to static HTML at build time) */}
+      {SEO_PAGES.map(p => <Route key={p.slug} path={`/${p.slug}`} element={<SeoPage />} />)}
+
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
 }
 
+function PageTracker() {
+  const { pathname, search } = useLocation()
+  useEffect(() => { trackPageView(pathname + search) }, [pathname, search])
+  return null
+}
+
 function App() {
   return (
     <BrowserRouter>
+      <PageTracker />
       <AuthProvider>
         <AppRoutes />
       </AuthProvider>

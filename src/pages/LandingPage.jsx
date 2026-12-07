@@ -718,6 +718,15 @@ export default function LandingPage() {
           <div className="lp-footer-copy">
             © 2025 Campus Bull. Precision-Engineered for NEET Aspirants.
           </div>
+          <nav className="lp-footer-links lp-footer-seo" aria-label="NEET guides and tests">
+            <a href="/neet-ug-counselling">NEET UG Counselling</a>
+            <a href="/neet-pg-counselling">NEET PG Counselling</a>
+            <a href="/neet-ug-mock-test">NEET UG Mock Test</a>
+            <a href="/neet-pg-mock-test">NEET PG Mock Test</a>
+            <a href="/neet-cbt-mock-test">CBT Mode Tests</a>
+            <a href="/neet-rank-predictor">Rank Predictor</a>
+            <a href="/neet-college-predictor">College Predictor</a>
+          </nav>
           <div className="lp-footer-links">
             <a href="#">Privacy Policy</a>
             <a href="#">Terms of Service</a>
