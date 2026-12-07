@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import logoImage from '../campus-bull-logo.png'
 import './Login.css'
+import ThemeToggle from '../components/ThemeToggle'
+import AmbientBackground from '../components/AmbientBackground'
 
 export default function Login() {
   const { login, register } = useAuth()
@@ -36,6 +38,9 @@ export default function Login() {
 
   return (
     <div className="login-container-new p-6">
+      {/* Interactive background + theme toggle */}
+      <AmbientBackground />
+      <div className="fixed top-4 right-4 z-20"><ThemeToggle /></div>
       {/* Background Decoration */}
       <div className="fixed top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary-container/10 blur-[120px] rounded-full z-0"></div>
       <div className="fixed bottom-[-10%] right-[-10%] w-[30%] h-[30%] bg-secondary/5 blur-[100px] rounded-full z-0"></div>
@@ -75,13 +80,13 @@ export default function Login() {
           <div className="mb-8 flex bg-surface-container-low p-1 rounded-xl w-fit relative z-20">
             <button
               onClick={() => { setIsLogin(true); setError(''); }}
-              className={`px-8 py-2.5 rounded-lg text-sm font-semibold transition-all ${isLogin ? 'bg-surface-container text-on-surface shadow-lg' : 'text-on-surface-variant hover:text-on-surface'}`}
+              className={`px-8 py-2.5 rounded-lg text-sm font-semibold transition-all ${isLogin ? 'bg-surface-container text-on-surface shadow-lg' : 'bg-transparent text-on-surface-variant hover:text-on-surface'}`}
             >
               Login
             </button>
             <button
               onClick={() => { setIsLogin(false); setError(''); }}
-              className={`px-8 py-2.5 rounded-lg text-sm font-semibold transition-all ${!isLogin ? 'bg-surface-container text-on-surface shadow-lg' : 'text-on-surface-variant hover:text-on-surface'}`}
+              className={`px-8 py-2.5 rounded-lg text-sm font-semibold transition-all ${!isLogin ? 'bg-surface-container text-on-surface shadow-lg' : 'bg-transparent text-on-surface-variant hover:text-on-surface'}`}
             >
               Sign Up
             </button>

@@ -37,7 +37,7 @@
 /* Stat cards */
 .stat-icon-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
 .stat-icon { font-size: 1.4rem !important; }
-.stat-delta { font-size: 0.7rem; color: #4ade80; font-weight: 600; }
+.stat-delta { font-size: 0.7rem; color: var(--success); font-weight: 600; }
 .stat-number {
   font-family: var(--font-display);
   font-size: 1.75rem;
@@ -247,7 +247,7 @@
 
 .cal-tooltip-streak {
   font-size: 0.68rem;
-  color: #f97316;
+  color: var(--orange);
   display: flex;
   align-items: center;
   gap: 0.2rem;

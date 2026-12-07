@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { openWhatsApp } from '../utils/whatsapp'
+import { apiFetch } from '../utils/api'
 import WhatsAppIcon from './WhatsAppIcon'
 import './PaymentScanner.css'
 
@@ -25,6 +26,7 @@ export default function PaymentScanner({
     notes: '',
   })
   const [status, setStatus] = useState(null)
+  const [saving, setSaving] = useState(false)
 
   const upiUri = useMemo(() => {
     const params = new URLSearchParams({
@@ -53,8 +55,9 @@ export default function PaymentScanner({
     setForm(prev => ({ ...prev, [field]: event.target.value }))
   }
 
-  const submitConfirmation = (event) => {
+  const submitConfirmation = async (event) => {
     event.preventDefault()
+    if (saving) return
 
     const utr = form.utr.trim().toUpperCase()
     if (utr.length < 6 || utr.length > 40) {
@@ -83,14 +86,37 @@ export default function PaymentScanner({
       'Please confirm once the payment is verified. Thank you.',
     ].join('\n')
 
+    // Record the payment first so the admin sees it even if the WhatsApp message is never sent.
+    // A rejected UTR (invalid / already used by someone else) stops here with the reason.
+    setSaving(true)
+    let recorded = false
+    try {
+      await apiFetch('/payments', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: form.name, email: form.email, phone: form.phone,
+          service: form.service, amount: form.amount, utr, notes: form.notes,
+        }),
+      })
+      recorded = true
+    } catch (err) {
+      if (err.status === 400 || err.status === 409) {
+        setStatus({ type: 'error', text: err.message })
+        setSaving(false)
+        return
+      }
+      // Network / server problem: still let them reach the team on WhatsApp.
+    }
+    setSaving(false)
+
     openWhatsApp(message)
 
     // The form values are deliberately left in place: WhatsApp has only been
-    // opened, the user has not sent anything yet, so they may need to retry.
-    setStatus({
-      type: 'success',
-      text: 'WhatsApp is opening with your payment details. Press send there to share them with our team.',
-    })
+    // opened, the user has not sent anything yet, so they may need to retry
+    // (re-submitting the same UTR is safe — it is not recorded twice).
+    setStatus(recorded
+      ? { type: 'success', text: 'Payment recorded and pending verification. WhatsApp is opening with your details — press send there so our team can confirm it quickly.' }
+      : { type: 'error', text: 'We could not record your payment on the site just now. WhatsApp is opening — please send the message there so our team has your details.' })
   }
 
   return (
@@ -173,9 +199,9 @@ export default function PaymentScanner({
           </div>
         )}
 
-        <button type="submit" className="btn-primary payment-submit">
+        <button type="submit" className="btn-primary payment-submit" disabled={saving}>
           <WhatsAppIcon />
-          Send Details on WhatsApp
+          {saving ? 'Saving…' : 'Submit & Send on WhatsApp'}
         </button>
       </form>
     </div>

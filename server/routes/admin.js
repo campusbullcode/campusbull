@@ -12,7 +12,7 @@ router.use(requireAdmin)
 router.get('/users', async (req, res) => {
   try {
     const users = await prisma.user.findMany({
-      select: { id: true, name: true, email: true, phone: true, role: true, isPro: true, ugOrPg: true, createdAt: true, bestRank: true, rankUpdates: true },
+      select: { id: true, name: true, email: true, phone: true, role: true, isPro: true, proExpiresAt: true, ugOrPg: true, createdAt: true, bestRank: true, rankUpdates: true },
       orderBy: { createdAt: 'desc' }
     })
     res.json(users)
@@ -29,14 +29,17 @@ router.patch('/users/:id', async (req, res) => {
 
     const data = {}
     if (role !== undefined) data.role = role
-    if (isPro !== undefined) data.isPro = isPro
+    if (isPro !== undefined) {
+      data.isPro = isPro
+      data.proExpiresAt = null // a manual toggle is open-ended; payment-granted PRO is the only kind with an end date
+    }
     // Admin can reset a student's rank-update counter (e.g. to 0) to grant more changes.
     if (rankUpdates !== undefined) data.rankUpdates = Number(rankUpdates)
 
     const updatedUser = await prisma.user.update({
       where: { id },
       data,
-      select: { id: true, name: true, email: true, role: true, isPro: true, bestRank: true, rankUpdates: true }
+      select: { id: true, name: true, email: true, role: true, isPro: true, proExpiresAt: true, bestRank: true, rankUpdates: true }
     })
     res.json(updatedUser)
   } catch (err) {
@@ -64,6 +67,102 @@ router.delete('/users/:id', async (req, res) => {
   }
 })
 
+// ─── Payments (UPI payments reported by students) ─────────────────────────────
+const DAY_MS = 86_400_000
+const DEFAULT_PRO_DAYS = 365 // validity of a premium plan unless the admin enters another number when verifying
+const PRO_SERVICE = /premium plan/i // 'Premium Plan' / 'PG Premium Plan' unlock PRO; e.g. 'Expert Counselling' is a one-off session
+// List every submission, newest first, plus totals. Only VERIFIED payments count as revenue.
+router.get('/payments', async (req, res) => {
+  try {
+    const payments = await prisma.payment.findMany({ orderBy: { createdAt: 'desc' } })
+    // The student's current PRO state, so the admin sees what verifying will extend.
+    const ids = [...new Set(payments.map(p => p.userId).filter(Boolean))]
+    const users = await prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, isPro: true, proExpiresAt: true } })
+    const proOf = new Map(users.map(u => [u.id, { isPro: u.isPro, proExpiresAt: u.proExpiresAt }]))
+    const sum = (list) => list.reduce((a, p) => a + (p.amount || 0), 0)
+    const by = (s) => payments.filter(p => p.status === s)
+    res.json({
+      summary: {
+        total: payments.length,
+        pending: by('PENDING').length,
+        verified: by('VERIFIED').length,
+        rejected: by('REJECTED').length,
+        verifiedAmount: sum(by('VERIFIED')),
+        pendingAmount: sum(by('PENDING')),
+      },
+      payments: payments.map(p => ({ ...p, grantsPro: PRO_SERVICE.test(p.service), userPro: proOf.get(p.userId) || null })),
+    })
+  } catch (err) {
+    console.error('Admin payments error:', err)
+    res.status(500).json({ error: 'Failed to fetch payments' })
+  }
+})
+
+// Verify / reject a payment (or put it back to pending), with an optional note.
+// Verifying a premium-plan payment switches the student to PRO for `proDays` days (default 365),
+// stacking on top of any PRO time they still have. Moving it off VERIFIED takes those days back.
+router.patch('/payments/:id', async (req, res) => {
+  try {
+    const { status, adminNote } = req.body
+    if (status !== undefined && !['PENDING', 'VERIFIED', 'REJECTED'].includes(status)) return res.status(400).json({ error: 'Invalid status' })
+
+    let days = DEFAULT_PRO_DAYS
+    if (req.body.proDays !== undefined && req.body.proDays !== null && req.body.proDays !== '') {
+      days = Number(req.body.proDays)
+      if (!Number.isInteger(days) || days < 1 || days > 3650) return res.status(400).json({ error: 'PRO duration must be a whole number of days between 1 and 3650' })
+    }
+
+    const out = await prisma.$transaction(async (tx) => {
+      const cur = await tx.payment.findUnique({ where: { id: req.params.id } })
+      if (!cur) return null
+
+      const data = {}
+      let proUntil = null
+      if (status !== undefined) {
+        data.status = status
+        data.reviewedAt = status === 'PENDING' ? null : new Date()
+        data.reviewedBy = status === 'PENDING' ? null : (req.user.userId || null)
+
+        if (status === 'VERIFIED' && cur.status !== 'VERIFIED' && cur.userId && PRO_SERVICE.test(cur.service)) {
+          const u = await tx.user.findUnique({ where: { id: cur.userId }, select: { isPro: true, proExpiresAt: true } })
+          const permanent = u && u.isPro && !u.proExpiresAt // already PRO with no end date: nothing to extend
+          if (u && !permanent) {
+            const stillActive = u.isPro && u.proExpiresAt && u.proExpiresAt.getTime() > Date.now()
+            const from = new Date(stillActive ? u.proExpiresAt.getTime() : Date.now())
+            proUntil = new Date(from.getTime() + days * DAY_MS)
+            await tx.user.update({ where: { id: cur.userId }, data: { isPro: true, proExpiresAt: proUntil } })
+            data.proDays = days
+            data.proFrom = from
+            data.proUntil = proUntil
+          }
+        } else if (status !== 'VERIFIED' && cur.status === 'VERIFIED' && cur.proDays && cur.userId) {
+          const u = await tx.user.findUnique({ where: { id: cur.userId }, select: { proExpiresAt: true } })
+          if (u && u.proExpiresAt) {
+            const left = new Date(u.proExpiresAt.getTime() - cur.proDays * DAY_MS)
+            await tx.user.update({
+              where: { id: cur.userId },
+              data: left.getTime() > Date.now() ? { proExpiresAt: left } : { isPro: false, proExpiresAt: null },
+            })
+          }
+          data.proDays = null
+          data.proFrom = null
+          data.proUntil = null
+        }
+      }
+      if (adminNote !== undefined) data.adminNote = String(adminNote).trim().slice(0, 500) || null
+
+      const payment = await tx.payment.update({ where: { id: cur.id }, data })
+      return { payment, proUntil }
+    })
+
+    if (!out) return res.status(404).json({ error: 'Payment not found' })
+    res.json({ ...out.payment, proUntil: out.proUntil })
+  } catch (err) {
+    console.error('Admin payment update error:', err)
+    res.status(500).json({ error: 'Failed to update payment' })
+  }
+})
+
 // Get Overview Stats
 router.get('/overview-stats', async (req, res) => {
   try {
@@ -85,6 +184,7 @@ router.get('/overview-stats', async (req, res) => {
     }
 
     const pendingQs = await prisma.question.count({ where: { status: 'PENDING' } })
+    const pendingPayments = await prisma.payment.count({ where: { status: 'PENDING' } })
 
     // Simulate growth data based on total users for the UI graph (12 data points)
     // In production, this would be grouped by date from the database
@@ -105,7 +205,7 @@ router.get('/overview-stats', async (req, res) => {
 
     const todaySessions = []; // Empty array for production
 
-    res.json({ totalUsers, activeUsers, totalTestsTaken, avgScore, pendingQs, growthData, todaySessions })
+    res.json({ totalUsers, activeUsers, totalTestsTaken, avgScore, pendingQs, pendingPayments, growthData, todaySessions })
   } catch (err) {
     console.error(err)
     res.status(500).json({ error: 'Failed to fetch overview stats' })

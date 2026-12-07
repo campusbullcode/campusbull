@@ -58,7 +58,7 @@ export default function AdminDashboard() {
       <div className="card animate-in" style={{ animationDelay: '0.1s' }}>
         <table style={{ width: '100%', textAlign: 'left', borderCollapse: 'collapse' }}>
           <thead>
-            <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+            <tr style={{ borderBottom: '1px solid color-mix(in srgb, var(--on-surface) 10%, transparent)' }}>
               <th style={{ padding: '1rem', color: 'var(--on-surface-variant)' }}>Name</th>
               <th style={{ padding: '1rem', color: 'var(--on-surface-variant)' }}>Email</th>
               <th style={{ padding: '1rem', color: 'var(--on-surface-variant)' }}>Joined</th>
@@ -68,14 +68,14 @@ export default function AdminDashboard() {
           </thead>
           <tbody>
             {users.map(u => (
-              <tr key={u.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+              <tr key={u.id} style={{ borderBottom: '1px solid color-mix(in srgb, var(--on-surface) 5%, transparent)' }}>
                 <td style={{ padding: '1rem' }}>{u.name}</td>
                 <td style={{ padding: '1rem' }}>{u.email}</td>
                 <td style={{ padding: '1rem', fontSize: '0.8rem', color: 'var(--on-surface-variant)' }}>
                   {new Date(u.createdAt).toLocaleDateString()}
                 </td>
                 <td style={{ padding: '1rem' }}>
-                  <span className="chip" style={{ background: u.role === 'ADMIN' ? 'rgba(211,47,47,0.2)' : 'rgba(255,255,255,0.05)', color: u.role === 'ADMIN' ? 'var(--primary)' : 'var(--on-surface)' }}>
+                  <span className="chip" style={{ background: u.role === 'ADMIN' ? 'rgba(211,47,47,0.2)' : 'color-mix(in srgb, var(--on-surface) 5%, transparent)', color: u.role === 'ADMIN' ? 'var(--primary)' : 'var(--on-surface)' }}>
                     {u.role}
                   </span>
                 </td>

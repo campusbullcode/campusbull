@@ -32,12 +32,12 @@ export default function AnnouncementBanner() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="bg-surface-container-low border border-white/10 w-full max-w-lg rounded-3xl overflow-hidden shadow-2xl relative animate-fade-in flex flex-col max-h-[90vh]">
+      <div className="bg-surface-container-low border border-on-surface/10 w-full max-w-lg rounded-3xl overflow-hidden shadow-2xl relative animate-fade-in flex flex-col max-h-[90vh]">
         
         {/* Close Button */}
         <button
           onClick={() => dismiss(ann.id)}
-          className="absolute top-4 right-4 z-10 bg-black/50 hover:bg-black/80 backdrop-blur-md text-white p-2 rounded-full transition-colors border border-white/10"
+          className="absolute top-4 right-4 z-10 bg-black/50 hover:bg-black/80 backdrop-blur-md text-white p-2 rounded-full transition-colors border border-on-surface/10"
         >
           <span className="material-symbols-outlined text-sm">close</span>
         </button>
@@ -57,18 +57,18 @@ export default function AnnouncementBanner() {
         {/* Content */}
         <div className="p-6 sm:p-8 overflow-y-auto">
           <div className="flex items-center gap-2 mb-3">
-             <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-500/10 text-red-400 border border-red-500/20 uppercase tracking-widest">
+             <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 uppercase tracking-widest">
                Platform Update
              </span>
              {ann.expiresAt && (
-               <span className="text-xs text-zinc-500">
+               <span className="text-xs text-on-surface/50">
                  Ends {new Date(ann.expiresAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}
                </span>
              )}
           </div>
           
-          <h2 className="text-2xl font-bold text-white mb-4 leading-tight">{ann.title}</h2>
-          <p className="text-zinc-300 text-sm leading-relaxed whitespace-pre-wrap">{ann.content}</p>
+          <h2 className="text-2xl font-bold text-on-surface mb-4 leading-tight">{ann.title}</h2>
+          <p className="text-on-surface/80 text-sm leading-relaxed whitespace-pre-wrap">{ann.content}</p>
         </div>
 
         {/* Footer actions */}
@@ -82,7 +82,7 @@ export default function AnnouncementBanner() {
                    className="h-1.5 rounded-full transition-all"
                    style={{ 
                      width: i === current % visible.length ? '24px' : '12px',
-                     background: i === current % visible.length ? '#EF4444' : 'rgba(255,255,255,0.1)' 
+                     background: i === current % visible.length ? '#EF4444' : 'color-mix(in srgb, var(--on-surface) 10%, transparent)' 
                    }}
                  />
                ))}
@@ -90,7 +90,7 @@ export default function AnnouncementBanner() {
            )}
            <button
              onClick={() => dismiss(ann.id)}
-             className="w-full py-3.5 bg-white text-black font-bold rounded-xl hover:bg-zinc-200 active:scale-[0.98] transition-all"
+             className="w-full py-3.5 bg-white text-black font-bold rounded-xl hover:bg-surface-container-high active:scale-[0.98] transition-all"
            >
              {visible.length > 1 ? 'Next Announcement' : 'Got it, let\'s go!'}
            </button>

@@ -22,7 +22,7 @@
   width: 80px;
   height: 80px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--primary), #f97316);
+  background: linear-gradient(135deg, var(--primary), var(--orange));
   padding: 3px;
   margin-bottom: 0.75rem;
 }
@@ -65,13 +65,13 @@
   width: 100%;
   margin-top: 1rem;
   padding-top: 1rem;
-  border-top: 1px solid rgba(255,255,255,0.08);
+  border-top: 1px solid color-mix(in srgb, var(--on-surface) 8%, transparent);
 }
 
 .profile-mini-stat {
   text-align: center;
   padding: 0.5rem;
-  background: rgba(255,255,255,0.03);
+  background: color-mix(in srgb, var(--on-surface) 3%, transparent);
   border-radius: 8px;
 }
 

@@ -11,19 +11,26 @@ const router = express.Router()
 // logged-in user. Tier comes from existing role/isPro columns.
 const tierOf = (u) => (u && u.role === 'ADMIN' ? 'ADMIN' : (u && u.isPro ? 'PRO' : 'FREE'))
 
-// Returns { ok, status?, error?, tier }. `proOnly` blocks FREE users.
-async function checkAccess(userId, { proOnly = false } = {}) {
+// A student's data level always comes from their profile (UG unless they chose PG).
+// The client never gets to pick it: a UG student only sees UG data, a PG student only PG.
+// Admins may browse either level via `requestedType`.
+const studentLevel = (u) => (u && u.ugOrPg === 'PG' ? 'PG' : 'UG')
+
+// Returns { ok, status?, error?, tier, level }. `gatePg` blocks FREE users on PG data.
+async function checkAccess(userId, { requestedType, gatePg = false } = {}) {
   const u = await prisma.user.findUnique({
     where: { id: userId },
-    select: { role: true, isPro: true },
+    select: { role: true, isPro: true, ugOrPg: true, bestRank: true, category: true },
   })
   if (!u) return { ok: false, status: 404, error: 'User not found' }
   const tier = tierOf(u)
-  if (proOnly && tier === 'FREE') {
-    return { ok: false, status: 403, limitReached: true, tier,
-      error: 'PG College Predictor is a PRO feature. MBBS/UG searches are free.' }
+  const asked = normCourseType(requestedType)
+  const level = tier === 'ADMIN' && asked ? asked.toUpperCase() : studentLevel(u)
+  if (gatePg && level === 'PG' && tier === 'FREE') {
+    return { ok: false, status: 403, limitReached: true, tier, level,
+      error: 'PG College Predictor is a PRO feature. Get a PG package to unlock it.' }
   }
-  return { ok: true, tier }
+  return { ok: true, tier, level, user: u }
 }
 
 // NEET rank bracket table (score → rank range)
@@ -300,6 +307,15 @@ router.post('/rank', verifyToken, async (req, res) => {
   try {
     const { score, category = 'General' } = req.body
 
+    // The score→rank model is NEET UG (720 marks, UG brackets). Not valid for PG students.
+    const who = await checkAccess(req.user.userId)
+    if (!who.ok) return res.status(who.status).json(who)
+    if (who.level === 'PG' && who.tier !== 'ADMIN') {
+      return res.status(403).json({
+        error: 'The Rank Predictor is for NEET UG. NEET PG ranks come from your NBEMS scorecard — enter your rank in My Profile and use the College Predictor.',
+      })
+    }
+
     if (score === undefined || score < 0 || score > 720) {
       return res.status(400).json({ error: 'Score must be between 0 and 720' })
     }
@@ -318,15 +334,25 @@ router.post('/rank', verifyToken, async (req, res) => {
 
     // Find eligible colleges directly from Neon PostgreSQL!
     // We look for allotments where the closing rank (aiRank) is greater than or equal to the student's adjustedRank
-    const dbAllotments = await prisma.collegeAllotment.findMany({
+    // The College table mixes UG and PG colleges: this is the NEET UG predictor, so UG only.
+    const ugOnly = { college: { type: { equals: 'ug', mode: 'insensitive' } } }
+    const candidates = await prisma.collegeAllotment.findMany({
       where: {
+        ...ugOnly,
         aiRank: { gte: adjustedRank },
         category: category !== 'General' ? { contains: category } : undefined
       },
       include: { college: true },
       orderBy: { aiRank: 'asc' },
-      take: 8
+      take: 60
     })
+    // One row per college (their closest cutoff), top 8.
+    const seenColleges = new Set()
+    const dbAllotments = candidates.filter(a => {
+      if (seenColleges.has(a.college.name)) return false
+      seenColleges.add(a.college.name)
+      return true
+    }).slice(0, 8)
 
     const eligibleColleges = dbAllotments.map(a => ({
       name: a.college.name,
@@ -338,7 +364,7 @@ router.post('/rank', verifyToken, async (req, res) => {
 
     // Approximate total eligibility based on a count query
     const totalEligibleCount = await prisma.collegeAllotment.count({
-      where: { aiRank: { gte: adjustedRank } }
+      where: { ...ugOnly, aiRank: { gte: adjustedRank } }
     })
 
     // Percentile (approximate with 200 total marks)
@@ -360,12 +386,18 @@ router.post('/rank', verifyToken, async (req, res) => {
 })
 
 // Helper to get table name from closing_ranks safely
-async function getTableName(state, counsellingType) {
-  if (counsellingType === 'MCC' || state === 'All India' || state === 'open_states') {
-    return 'open_states'
-  }
-  if (!state || state === 'All') {
-    return 'open_states'
+// UG/PG normaliser: the DB stores `type` as lowercase 'ug' / 'pg'.
+function normCourseType(courseType) {
+  const t = String(courseType || '').toLowerCase()
+  return t === 'ug' || t === 'pg' ? t : null
+}
+
+async function getTableName(state, counsellingType, courseType) {
+  // PG all-India (MCC/AIQ) cutoffs live in `all_indias` (AIQ, DNB Post MBBS, NBE Diploma, ...).
+  // `open_states` only holds state-quota seats, so it is the wrong source for PG MCC.
+  const isPg = normCourseType(courseType) === 'pg'
+  if (counsellingType === 'MCC' || state === 'All India' || state === 'open_states' || !state || state === 'All') {
+    return isPg ? 'all_indias' : 'open_states'
   }
   
   // Direct match to closing_ranks table
@@ -384,20 +416,23 @@ async function getTableName(state, counsellingType) {
 }
 
 // GET /api/predict/categories — get distinct categories for a state
-router.get('/categories', async (req, res) => {
+router.get('/categories', verifyToken, async (req, res) => {
   try {
     const { state, counsellingType } = req.query;
-    const tableName = await getTableName(state, counsellingType)
-    
+    const who = await checkAccess(req.user.userId, { requestedType: req.query.courseType })
+    if (!who.ok) return res.status(who.status).json([])
+    const tableName = await getTableName(state, counsellingType, who.level)
+    const ct = normCourseType(who.level)
+
     // Sanitize table name to prevent SQL injection
     if (!/^[a-zA-Z_]+$/.test(tableName)) return res.json([])
 
     const rows = await prisma.$queryRawUnsafe(`
-      SELECT DISTINCT "category" AS cat 
-      FROM "${tableName}" 
-      WHERE "category" IS NOT NULL 
+      SELECT DISTINCT "category" AS cat
+      FROM "${tableName}"
+      WHERE "category" IS NOT NULL ${ct ? 'AND LOWER(type) = $1' : ''}
       ORDER BY "category" ASC
-    `)
+    `, ...(ct ? [ct] : []))
     res.json(rows.map(r => r.cat))
   } catch (err) {
     console.error('Failed to fetch categories:', err)
@@ -406,19 +441,22 @@ router.get('/categories', async (req, res) => {
 })
 
 // GET /api/predict/quotas — get distinct quotas for a state
-router.get('/quotas', async (req, res) => {
+router.get('/quotas', verifyToken, async (req, res) => {
   try {
     const { state, counsellingType } = req.query;
-    const tableName = await getTableName(state, counsellingType)
-    
+    const who = await checkAccess(req.user.userId, { requestedType: req.query.courseType })
+    if (!who.ok) return res.status(who.status).json([])
+    const tableName = await getTableName(state, counsellingType, who.level)
+    const ct = normCourseType(who.level)
+
     if (!/^[a-zA-Z_]+$/.test(tableName)) return res.json([])
 
     const rows = await prisma.$queryRawUnsafe(`
-      SELECT DISTINCT "quota" AS qt 
-      FROM "${tableName}" 
-      WHERE "quota" IS NOT NULL 
+      SELECT DISTINCT "quota" AS qt
+      FROM "${tableName}"
+      WHERE "quota" IS NOT NULL ${ct ? 'AND LOWER(type) = $1' : ''}
       ORDER BY "quota" ASC
-    `)
+    `, ...(ct ? [ct] : []))
     res.json(rows.map(r => r.qt))
   } catch (err) {
     console.error('Failed to fetch quotas:', err)
@@ -427,18 +465,21 @@ router.get('/quotas', async (req, res) => {
 })
 
 // GET /api/predict/colleges — get list of college names
-router.get('/colleges', async (req, res) => {
+router.get('/colleges', verifyToken, async (req, res) => {
   try {
     const { state, counsellingType } = req.query;
-    const tableName = await getTableName(state, counsellingType)
+    const who = await checkAccess(req.user.userId, { requestedType: req.query.courseType })
+    if (!who.ok) return res.status(who.status).json([])
+    const tableName = await getTableName(state, counsellingType, who.level)
+    const ct = normCourseType(who.level)
     if (!/^[a-zA-Z_]+$/.test(tableName)) return res.json([])
 
     const rows = await prisma.$queryRawUnsafe(`
-      SELECT DISTINCT college AS name 
-      FROM "${tableName}" 
-      WHERE college IS NOT NULL 
+      SELECT DISTINCT college AS name
+      FROM "${tableName}"
+      WHERE college IS NOT NULL ${ct ? 'AND LOWER(type) = $1' : ''}
       ORDER BY college ASC
-    `)
+    `, ...(ct ? [ct] : []))
     res.json(rows.map(c => c.name));
   } catch (err) {
     console.error(err)
@@ -446,19 +487,90 @@ router.get('/colleges', async (req, res) => {
   }
 })
 
+// GET /api/predict/recommendations — PG dashboard "Top Recommendations", from real cutoff data.
+// Best AIQ seats (latest year) the student's rank + category can still reach, i.e. the most
+// competitive closing ranks that are still >= their rank. UG keeps the admin-curated list.
+router.get('/recommendations', verifyToken, async (req, res) => {
+  try {
+    const who = await checkAccess(req.user.userId)
+    if (!who.ok) return res.status(who.status).json(who)
+    if (who.level !== 'PG') return res.json({ level: who.level, items: [] })
+
+    const rank = Number(who.user.bestRank)
+    if (!rank || rank < 1) return res.json({ level: 'PG', needsRank: true, items: [] })
+
+    const cats = expandCategory(who.user.category || 'GEN', 'all_indias') || ['GEN', 'OPEN', 'UR']
+    const rounds = Array.from({ length: 10 }, (_, i) =>
+      `CAST(NULLIF(regexp_replace(r${i + 1}, '\\D.*', ''), '') AS INTEGER)`).join(', ')
+
+    const rows = await prisma.$queryRawUnsafe(`
+      SELECT college, state, course, cutoff FROM (
+        SELECT college, state, course, GREATEST(${rounds}) AS cutoff
+        FROM all_indias
+        WHERE LOWER(type) = 'pg'
+          AND quota = 'AIQ'
+          AND year = (SELECT MAX(year) FROM all_indias WHERE LOWER(type) = 'pg')
+          AND category IN (${cats.map((_, i) => `$${i + 2}`).join(', ')})
+      ) t
+      WHERE cutoff >= $1
+      ORDER BY cutoff ASC
+      LIMIT 40
+    `, rank, ...cats)
+
+    // One row per college (their most competitive branch), top 3 colleges.
+    const seen = new Set()
+    const items = []
+    for (const r of rows) {
+      if (seen.has(r.college)) continue
+      seen.add(r.college)
+      items.push({ name: r.college, state: r.state || '', course: r.course, cutoff: Number(r.cutoff) })
+      if (items.length === 3) break
+    }
+    res.json({ level: 'PG', items })
+  } catch (err) {
+    console.error('PG recommendations error:', err)
+    res.json({ level: 'PG', items: [] })
+  }
+})
+
+// GET /api/predict/courses — distinct branches (MBBS/BDS for UG; MD/MS/DNB specialities for PG)
+router.get('/courses', verifyToken, async (req, res) => {
+  try {
+    const { state, counsellingType } = req.query;
+    const who = await checkAccess(req.user.userId, { requestedType: req.query.courseType })
+    if (!who.ok) return res.status(who.status).json([])
+    const tableName = await getTableName(state, counsellingType, who.level)
+    const ct = normCourseType(who.level)
+    if (!/^[a-zA-Z_]+$/.test(tableName)) return res.json([])
+
+    const rows = await prisma.$queryRawUnsafe(`
+      SELECT DISTINCT course AS name
+      FROM "${tableName}"
+      WHERE course IS NOT NULL ${ct ? 'AND LOWER(type) = $1' : ''}
+      ORDER BY course ASC
+    `, ...(ct ? [ct] : []))
+    res.json(rows.map(c => c.name))
+  } catch (err) {
+    console.error(err)
+    res.status(500).json({ error: 'Failed to fetch courses' })
+  }
+})
+
 // POST /api/predict/college — detailed college search
 router.post('/college', verifyToken, async (req, res) => {
   try {
-    const { rank, state, courseType, counsellingType, category, quota, collegeName, budget, instType, limit } = req.body
+    const { rank, state, courseType, counsellingType, category, quota, collegeName, budget, instType, course, limit } = req.body
 
     if (!rank || rank < 0) {
       return res.status(400).json({ error: 'Valid rank is required' })
     }
 
-    const gate = await checkAccess(req.user.userId, { proOnly: courseType !== 'UG' })
+    // Level is enforced from the student's profile, whatever the client sent.
+    const gate = await checkAccess(req.user.userId, { requestedType: courseType, gatePg: true })
     if (!gate.ok) return res.status(gate.status).json(gate)
+    const lockedType = gate.level   // 'UG' | 'PG'
 
-    const tableName = await getTableName(state, counsellingType)
+    const tableName = await getTableName(state, counsellingType, lockedType)
     if (!/^[a-zA-Z_]+$/.test(tableName)) return res.status(400).json({ error: 'Invalid state' })
 
     const dbLimit = parseInt(limit) || 20
@@ -490,19 +602,18 @@ router.post('/college', verifyToken, async (req, res) => {
       params.push(quota)
     }
 
-    // Type filter:
-    // - open_states (MCC/AIQ): `type` stores UG/PG → filter by courseType
-    // - state tables: `type` stores institution type (Government/Private/Deemed/AIIMS) → filter by instType
-    if (tableName === 'open_states') {
-      if (courseType && courseType !== 'All') {
-        whereClauses.push(`type ILIKE $${pIdx++}`)
-        params.push(`%${courseType}%`)
-      }
-    } else {
-      if (instType && instType !== 'All') {
-        whereClauses.push(`type ILIKE $${pIdx++}`)
-        params.push(`%${instType}%`)
-      }
+    // UG/PG filter: every cutoff table (open_states, all_indias and each state table)
+    // stores `type` as 'ug' / 'pg', so filter on it everywhere.
+    const ct = normCourseType(lockedType)
+    if (ct) {
+      whereClauses.push(`LOWER(type) = $${pIdx++}`)
+      params.push(ct)
+    }
+
+    // Branch filter (e.g. MBBS, BDS, GENERAL MEDICINE, RADIO DIAGNOSIS) — exact match from DB dropdown
+    if (course && course !== 'All') {
+      whereClauses.push(`course ILIKE $${pIdx++}`)
+      params.push(course)
     }
 
     // College Name filter
@@ -529,10 +640,10 @@ router.post('/college', verifyToken, async (req, res) => {
     const whereStr = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : ''
 
     const query = `
-      SELECT id, college, state, type, course_fee, quota, "${catCol}" as category, year, round, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10
+      SELECT id, college, state, type, course, beds, course_fee, quota, "${catCol}" as category, year, round, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10
       FROM "${tableName}"
       ${whereStr}
-      ORDER BY college ASC
+      ORDER BY college ASC, course ASC, year DESC
       LIMIT ${dbLimit}
     `
     const dbAllotments = await prisma.$queryRawUnsafe(query, ...params)
@@ -552,6 +663,8 @@ router.post('/college', verifyToken, async (req, res) => {
         name: a.college,
         state: a.state || state || 'All India',
         type: a.type || 'ug',
+        course: a.course || null,
+        beds: a.beds ?? null,
         category: a.category,
         quota: a.quota,
         year: a.year || '2023',

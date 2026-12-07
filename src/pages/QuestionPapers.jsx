@@ -12,7 +12,10 @@ export default function QuestionPapers() {
     // Static papers index (served from /public, no backend/DB).
     fetch('/papers/index.json')
       .then(r => { if (!r.ok) throw new Error('Could not load papers'); return r.json() })
-      .then(setPapers)
+      .then(list => setPapers(
+        list.filter(p => p.level !== 'PG')   // PG papers live on the PG Papers page
+          .sort((a, b) => String(b.year).localeCompare(String(a.year)))
+      ))
       .catch(e => setError(e.message))
       .finally(() => setLoading(false))
   }, [])
@@ -30,12 +33,13 @@ export default function QuestionPapers() {
 
       <div className="qp-grid">
         {papers.map(p => (
-          <div key={p.id} className="qp-card card">
+          <div key={p.slug || p.id} className="qp-card card">
             <div className="qp-card-top">
               <span className="material-icons qp-icon">description</span>
               {p.year && <span className="chip">{p.year}</span>}
             </div>
             <h3 className="qp-title">{p.title}</h3>
+            {p.note && <p style={{ fontSize: '0.75rem', color: 'var(--on-surface-variant)', margin: '0 0 0.5rem' }}>{p.note}</p>}
             <div className="qp-meta">
               {p.questionCount > 0
                 ? <span><span className="material-icons">quiz</span>{p.questionCount} questions</span>

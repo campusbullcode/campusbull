@@ -44,12 +44,24 @@ router.get('/', verifyToken, async (req, res) => {
     const user = await prisma.user.findUnique({ where: { id: req.user.userId } })
     const isAdmin = user.role === 'ADMIN'
 
-    const whereClause = isAdmin ? {} : { status: { not: 'REJECTED' } }
+    // Students only see questions from their own level (UG with UG, PG with PG);
+    // admin-authored questions are shown to everyone. Admins see everything.
+    const authorLevel = user.ugOrPg === 'PG'
+      ? [{ ugOrPg: 'PG' }]
+      : [{ ugOrPg: 'UG' }, { ugOrPg: null }]
+    // Hidden (REJECTED) questions come back only for the admin console (?all=1). Every other view —
+    // including an admin browsing the student Q/A page — gets them filtered out.
+    const adminConsole = isAdmin && req.query.all === '1'
+    const whereClause = adminConsole
+      ? {}
+      : isAdmin
+        ? { status: { not: 'REJECTED' } }
+        : { status: { not: 'REJECTED' }, user: { OR: [...authorLevel, { role: 'ADMIN' }] } }
 
     const questions = await prisma.question.findMany({
       where: whereClause,
       include: {
-        user: { select: { name: true, role: true } },
+        user: { select: { name: true, role: true, ...(adminConsole ? { ugOrPg: true } : {}) } },
         answers: {
           include: { user: { select: { name: true, role: true } } },
           orderBy: { createdAt: 'asc' }
@@ -153,6 +165,57 @@ router.post('/question/:id/answer', verifyToken, async (req, res) => {
   } catch (err) {
     console.error(err)
     res.status(500).json({ error: 'Failed to post answer' })
+  }
+})
+
+const requireAdmin = async (req, res) => {
+  const user = await prisma.user.findUnique({ where: { id: req.user.userId } })
+  if (!user || user.role !== 'ADMIN') { res.status(403).json({ error: 'Forbidden' }); return null }
+  return user
+}
+
+// PATCH /api/qa/answer/:id — admin edits an answer's text
+router.patch('/answer/:id', verifyToken, async (req, res) => {
+  try {
+    if (!(await requireAdmin(req, res))) return
+    const content = String(req.body?.content || '').trim()
+    if (!content) return res.status(400).json({ error: 'Content is required' })
+    const answer = await prisma.answer.update({
+      where: { id: req.params.id },
+      data: { content },
+      include: { user: { select: { name: true, role: true } } },
+    })
+    res.json(answer)
+  } catch (err) {
+    if (err.code === 'P2025') return res.status(404).json({ error: 'Answer not found' })
+    console.error(err)
+    res.status(500).json({ error: 'Failed to update answer' })
+  }
+})
+
+// DELETE /api/qa/answer/:id — admin removes any answer (e.g. a public answer from another student)
+router.delete('/answer/:id', verifyToken, async (req, res) => {
+  try {
+    if (!(await requireAdmin(req, res))) return
+    await prisma.answer.delete({ where: { id: req.params.id } })
+    res.json({ ok: true })
+  } catch (err) {
+    if (err.code === 'P2025') return res.status(404).json({ error: 'Answer not found' })
+    console.error(err)
+    res.status(500).json({ error: 'Failed to delete answer' })
+  }
+})
+
+// DELETE /api/qa/question/:id — admin permanently deletes a question and all its answers
+router.delete('/question/:id', verifyToken, async (req, res) => {
+  try {
+    if (!(await requireAdmin(req, res))) return
+    await prisma.question.delete({ where: { id: req.params.id } })
+    res.json({ ok: true })
+  } catch (err) {
+    if (err.code === 'P2025') return res.status(404).json({ error: 'Question not found' })
+    console.error(err)
+    res.status(500).json({ error: 'Failed to delete question' })
   }
 })
 

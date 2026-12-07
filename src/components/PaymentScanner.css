@@ -1,6 +1,6 @@
 .payment-scanner {
   padding: 1.25rem;
-  border: 1px solid rgba(255,255,255,0.08);
+  border: 1px solid color-mix(in srgb, var(--on-surface) 8%, transparent);
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -84,7 +84,7 @@
 }
 
 .payment-confirm-form {
-  border-top: 1px solid rgba(255,255,255,0.08);
+  border-top: 1px solid color-mix(in srgb, var(--on-surface) 8%, transparent);
   padding-top: 1rem;
   display: flex;
   flex-direction: column;
@@ -155,13 +155,13 @@
 
 .payment-form-status.success {
   background: rgba(74,222,128,0.1);
-  color: #4ade80;
+  color: var(--success);
   border: 1px solid rgba(74,222,128,0.28);
 }
 
 .payment-form-status.error {
   background: rgba(239,68,68,0.1);
-  color: #f87171;
+  color: var(--danger);
   border: 1px solid rgba(239,68,68,0.28);
 }
 

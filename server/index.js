@@ -9,6 +9,9 @@ import testRoutes from './routes/tests.js'
 import predictRoutes from './routes/predict.js'
 import qaRoutes from './routes/qa.js'
 import paperRoutes from './routes/papers.js'
+import collegeRoutes from './routes/colleges.js'
+import paymentRoutes from './routes/payments.js'
+import { startProExpiryTimer } from './utils/proExpiry.js'
 
 const app = express()
 
@@ -45,6 +48,8 @@ app.use('/api/tests', testRoutes)
 app.use('/api/predict', predictRoutes)
 app.use('/api/qa', qaRoutes)
 app.use('/api/papers', paperRoutes)
+app.use('/api/colleges', collegeRoutes)
+app.use('/api/payments', paymentRoutes)
 
 // Public: active announcements for students
 import { prisma } from './utils/db.js'
@@ -92,6 +97,7 @@ app.get('/api', (_req, res) => {
 const PORT = process.env.PORT || 5000
 app.listen(PORT, () => {
   console.log(`Backend server running on port ${PORT}`)
+  startProExpiryTimer()
 
   // ── Keep-alive self-ping (Render free tier sleeps after 15 min idle) ─────────
   // Only run in production so it doesn't spam locally

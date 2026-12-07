@@ -12,6 +12,18 @@
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
     <link rel="canonical" href="https://campusbull.com/" />
     <meta name="theme-color" content="#d32f2f" />
+    <meta name="color-scheme" content="dark light" />
+    <script>
+      // Apply the saved (or system) theme before first paint so the page never flashes the wrong colours.
+      (function () {
+        try {
+          var t = localStorage.getItem('cb-theme');
+          if (t !== 'light' && t !== 'dark') t = (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', t);
+          if (t === 'dark') document.documentElement.classList.add('dark');
+        } catch (e) { document.documentElement.setAttribute('data-theme', 'dark'); document.documentElement.classList.add('dark'); }
+      })();
+    </script>
     <meta name="geo.region" content="IN" />
     <meta name="geo.placename" content="India" />
     <meta name="application-name" content="Campus Bull" />
@@ -569,6 +581,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
 
@@ -579,53 +592,53 @@
             theme: {
                 extend: {
                     colors: {
-                        "outline": "#ab8985",
-                        "surface-container-high": "#2a2a2b",
+                        "outline": "rgb(var(--c-outline) / <alpha-value>)",
+                        "surface-container-high": "rgb(var(--c-surface-container-high) / <alpha-value>)",
                         "primary-fixed-dim": "#ffb3ac",
-                        "on-surface-variant": "#e4beba",
+                        "on-surface-variant": "rgb(var(--c-on-surface-variant) / <alpha-value>)",
                         "secondary-fixed-dim": "#f8bd2a",
-                        "surface-container-highest": "#353436",
+                        "surface-container-highest": "rgb(var(--c-surface-container-highest) / <alpha-value>)",
                         "on-secondary-fixed": "#261a00",
                         "tertiary-fixed": "#ffdad6",
                         "on-tertiary-fixed": "#410002",
-                        "surface-container-lowest": "#0e0e0f",
-                        "on-surface": "#e5e2e3",
-                        "surface-container": "#201f20",
+                        "surface-container-lowest": "rgb(var(--c-surface-container-lowest) / <alpha-value>)",
+                        "on-surface": "rgb(var(--c-on-surface) / <alpha-value>)",
+                        "surface-container": "rgb(var(--c-surface-container) / <alpha-value>)",
                         "tertiary-fixed-dim": "#ffb4ab",
-                        "on-primary": "#680008",
-                        "secondary-container": "#d9a200",
+                        "on-primary": "rgb(var(--c-on-primary) / <alpha-value>)",
+                        "secondary-container": "rgb(var(--c-secondary-container) / <alpha-value>)",
                         "on-secondary-fixed-variant": "#5c4300",
-                        "surface": "#131314",
+                        "surface": "rgb(var(--c-surface) / <alpha-value>)",
                         "secondary-fixed": "#ffdfa0",
                         "primary-fixed": "#ffdad6",
                         "on-error-container": "#ffdad6",
-                        "primary-container": "#d32f2f",
+                        "primary-container": "rgb(var(--c-primary-container) / <alpha-value>)",
                         "on-tertiary-fixed-variant": "#93000b",
                         "on-tertiary-container": "#fff2f0",
                         "error-container": "#93000a",
-                        "primary": "#ffb3ac",
-                        "surface-container-low": "#1c1b1c",
+                        "primary": "rgb(var(--c-primary) / <alpha-value>)",
+                        "surface-container-low": "rgb(var(--c-surface-container-low) / <alpha-value>)",
                         "on-primary-fixed": "#410003",
                         "inverse-surface": "#e5e2e3",
-                        "on-background": "#e5e2e3",
+                        "on-background": "rgb(var(--c-on-background) / <alpha-value>)",
                         "inverse-primary": "#ba1a20",
-                        "secondary": "#f8bd2a",
+                        "secondary": "rgb(var(--c-secondary) / <alpha-value>)",
                         "surface-tint": "#ffb3ac",
-                        "surface-bright": "#39393a",
+                        "surface-bright": "rgb(var(--c-surface-bright) / <alpha-value>)",
                         "on-secondary-container": "#533c00",
                         "tertiary": "#ffb4ab",
-                        "surface-dim": "#131314",
+                        "surface-dim": "rgb(var(--c-surface-dim) / <alpha-value>)",
                         "on-error": "#690005",
                         "inverse-on-surface": "#313031",
-                        "surface-variant": "#353436",
+                        "surface-variant": "rgb(var(--c-surface-variant) / <alpha-value>)",
                         "tertiary-container": "#d2312c",
                         "on-tertiary": "#690005",
                         "on-secondary": "#402d00",
                         "on-primary-fixed-variant": "#930010",
                         "on-primary-container": "#fff2f0",
-                        "error": "#ffb4ab",
-                        "outline-variant": "#5b403d",
-                        "background": "#131314"
+                        "error": "rgb(var(--c-error) / <alpha-value>)",
+                        "outline-variant": "rgb(var(--c-outline-variant) / <alpha-value>)",
+                        "background": "rgb(var(--c-background) / <alpha-value>)"
                     },
                     fontFamily: {
                         "headline": ["Space Grotesk"],

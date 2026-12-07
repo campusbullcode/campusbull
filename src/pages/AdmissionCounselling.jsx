@@ -8,7 +8,7 @@ const ADMISSION_TYPES = [
     id: 'mcc_aiq',
     icon: 'account_balance',
     title: 'MCC – All India Quota (AIQ)',
-    color: '#d32f2f',
+    color: 'var(--primary)',
     desc: 'Central counselling by MCC for 15% AIQ seats in Government colleges and 100% seats in Central Universities (AIIMS, JIPMER, ESIC, AFMC, etc.)',
     steps: [
       'Register at mcc.nic.in during Round 1 window',
@@ -23,7 +23,7 @@ const ADMISSION_TYPES = [
     id: 'state_quota',
     icon: 'location_on',
     title: 'State Quota Counselling',
-    color: '#f8bd2a',
+    color: 'var(--secondary)',
     desc: 'State authority manages 85% seats in Government colleges and all seats in state private medical colleges. Conducted separately by each state.',
     steps: [
       'Check domicile/nativity eligibility for your state',
@@ -38,7 +38,7 @@ const ADMISSION_TYPES = [
     id: 'management_quota',
     icon: 'business_center',
     title: 'Management / NRI Quota',
-    color: '#60a5fa',
+    color: 'var(--info)',
     desc: 'Private medical colleges reserve up to 15% seats as Management Quota and 5% as NRI Quota. Higher fees but lower rank requirement. Applied directly through college or state authority.',
     steps: [
       'Check if NEET score meets minimum cutoff (350+ typically)',
@@ -53,7 +53,7 @@ const ADMISSION_TYPES = [
     id: 'deemed',
     icon: 'school',
     title: 'Deemed Universities',
-    color: '#4ade80',
+    color: 'var(--success)',
     desc: 'Deemed universities like Manipal, SRM, Amrita run their own counselling for MBBS/BDS/MD seats after MCC round. Expensive but widely available.',
     steps: [
       'MCC manages 50% seats (AIQ) for deemed universities',
@@ -163,21 +163,21 @@ export default function AdmissionCounselling() {
       {/* Quick CTA */}
       <div style={{ marginTop: '2rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
         <Link to="/dashboard/college-predictor" className="card animate-in" style={{ padding: '1.25rem', display: 'flex', gap: '1rem', alignItems: 'center', textDecoration: 'none', color: 'inherit', cursor: 'pointer', background: 'var(--surface-container-low)' }}>
-          <span className="material-icons" style={{ color: '#d32f2f', fontSize: '2rem' }}>account_balance</span>
+          <span className="material-icons" style={{ color: 'var(--primary)', fontSize: '2rem' }}>account_balance</span>
           <div>
             <p style={{ fontWeight: 700, fontSize: '0.9rem' }}>College Predictor</p>
             <p style={{ fontSize: '0.75rem', color: 'var(--on-surface-variant)' }}>Find colleges by rank</p>
           </div>
         </Link>
         <Link to="/dashboard/counselling-guide" className="card animate-in" style={{ padding: '1.25rem', display: 'flex', gap: '1rem', alignItems: 'center', textDecoration: 'none', color: 'inherit', cursor: 'pointer', background: 'var(--surface-container-low)' }}>
-          <span className="material-icons" style={{ color: '#4ade80', fontSize: '2rem' }}>forum</span>
+          <span className="material-icons" style={{ color: 'var(--success)', fontSize: '2rem' }}>forum</span>
           <div>
             <p style={{ fontWeight: 700, fontSize: '0.9rem' }}>Q&A Forum</p>
             <p style={{ fontSize: '0.75rem', color: 'var(--on-surface-variant)' }}>Ask counselling questions</p>
           </div>
         </Link>
         <Link to="/dashboard/expert-counselling" className="card animate-in" style={{ padding: '1.25rem', display: 'flex', gap: '1rem', alignItems: 'center', textDecoration: 'none', color: 'inherit', cursor: 'pointer', background: 'var(--surface-container-low)' }}>
-          <span className="material-icons" style={{ color: '#60a5fa', fontSize: '2rem' }}>support_agent</span>
+          <span className="material-icons" style={{ color: 'var(--info)', fontSize: '2rem' }}>support_agent</span>
           <div>
             <p style={{ fontWeight: 700, fontSize: '0.9rem' }}>Expert Session</p>
             <p style={{ fontSize: '0.75rem', color: 'var(--on-surface-variant)' }}>Book 1:1 counsellor</p>

@@ -1,6 +1,11 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import Layout from './components/Layout'
+import UgOnly from './components/UgOnly'
+import PgOnly from './components/PgOnly'
+import PaperGate from './components/PaperGate'
+import PercentileGenerator from './pages/PercentileGenerator'
+import PgPapers from './pages/PgPapers'
 import LandingPage from './pages/LandingPage'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
@@ -15,6 +20,7 @@ import ExpertCounselling from './pages/ExpertCounselling'
 import AdminDashboard from './pages/admin/AdminDashboard'
 import Profile from './pages/Profile'
 import AdmissionCounselling from './pages/AdmissionCounselling'
+import BangaloreColleges from './pages/BangaloreColleges'
 
 const ProtectedRoute = ({ children, requireAdmin = false }) => {
   const { user, loading } = useAuth()
@@ -49,12 +55,43 @@ const AppRoutes = () => {
       {/* Public App Routes */}
       <Route path="/dashboard" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
         <Route index element={<Dashboard />} />
-        <Route path="rank-predictor" element={<RankPredictor />} />
-        <Route path="mock-tests" element={<MockTests />} />
-        <Route path="mock-test/:id" element={<MockTestInterface />} />
-        <Route path="question-papers" element={<QuestionPapers />} />
-        <Route path="paper-test/:slug" element={<PaperTest />} />
+        <Route path="rank-predictor" element={
+          <UgOnly title="The Rank Predictor" reason="It converts NEET UG marks (out of 720) into an estimated rank. Your NEET PG rank comes straight from your NBEMS scorecard.">
+            <RankPredictor />
+          </UgOnly>
+        } />
+        <Route path="mock-tests" element={
+          <UgOnly title="Mock Tests" reason="The mock tests and papers here are NEET UG question papers. NEET PG mock tests are not available yet.">
+            <MockTests />
+          </UgOnly>
+        } />
+        <Route path="mock-test/:id" element={
+          <UgOnly title="Mock Tests" reason="The mock tests and papers here are NEET UG question papers. NEET PG mock tests are not available yet.">
+            <MockTestInterface />
+          </UgOnly>
+        } />
+        <Route path="question-papers" element={
+          <UgOnly title="Question Papers" reason="These are NEET UG previous-year papers. NEET PG papers are not available yet.">
+            <QuestionPapers />
+          </UgOnly>
+        } />
+        <Route path="paper-test/:slug" element={
+          <PaperGate>
+            <PaperTest />
+          </PaperGate>
+        } />
+        <Route path="percentile" element={
+          <PgOnly title="The Percentile Generator" reason="It estimates a NEET PG percentile and rank from a NEET PG score.">
+            <PercentileGenerator />
+          </PgOnly>
+        } />
+        <Route path="pg-papers" element={
+          <PgOnly title="PG Previous Year Papers" reason="These are NEET PG papers.">
+            <PgPapers />
+          </PgOnly>
+        } />
         <Route path="college-predictor" element={<CollegePredictor />} />
+        <Route path="bangalore-colleges" element={<BangaloreColleges />} />
         <Route path="personalized-guide" element={<PersonalizedGuide />} />
         <Route path="admission-counselling" element={<AdmissionCounselling />} />
         <Route path="expert-counselling" element={<ExpertCounselling />} />

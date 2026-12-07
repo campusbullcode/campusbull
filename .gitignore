@@ -40,3 +40,6 @@ tools/__*.py
 
 # Source logo (copied into src/ and public/)
 logo (1).png
+
+# Local dev server logs
+.cb-*.log

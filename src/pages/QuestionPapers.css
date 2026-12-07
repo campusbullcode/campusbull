@@ -18,7 +18,7 @@
 }
 .qp-meta span { display: inline-flex; align-items: center; gap: 0.3rem; }
 .qp-meta .material-icons { font-size: 1rem; }
-.qp-graded { color: #4ade80; }
+.qp-graded { color: var(--success); }
 
 .qp-actions { display: flex; gap: 0.6rem; margin-top: auto; flex-wrap: wrap; }
 .qp-actions .btn-primary,
@@ -29,6 +29,6 @@
 
 .qp-empty {
   padding: 2rem; text-align: center; color: var(--on-surface-variant);
-  background: var(--surface-container, rgba(255,255,255,0.03));
+  background: var(--surface-container, color-mix(in srgb, var(--on-surface) 3%, transparent));
   border-radius: 12px;
 }

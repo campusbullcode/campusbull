@@ -8,6 +8,7 @@ import { STATES_LIST } from '../constants/states'
 
 
 const BRANCHES = ['NEET MBBS', 'NEET BDS', 'NEET AYUSH', 'Engineering', 'Other']
+const PG_BRANCHES = ['NEET PG (MD/MS)', 'NEET PG (DNB)', 'NEET MDS', 'INI-CET', 'Other']
 const CATEGORIES = ['General', 'OBC', 'SC', 'ST', 'EWS']
 const TARGET_YEARS = ['2025','2026','2027','2028']
 
@@ -126,7 +127,7 @@ export default function Profile() {
             <div className="profile-avatar-name">{user.name}</div>
             <div className="profile-avatar-email">{user.email}</div>
             <div className="profile-role-badge">
-              <span className="chip" style={{ background: user.role === 'ADMIN' ? 'rgba(211,47,47,0.2)' : 'rgba(255,255,255,0.05)', color: user.role === 'ADMIN' ? '#ef4444' : 'var(--on-surface-variant)' }}>
+              <span className="chip" style={{ background: user.role === 'ADMIN' ? 'rgba(211,47,47,0.2)' : 'color-mix(in srgb, var(--on-surface) 5%, transparent)', color: user.role === 'ADMIN' ? '#ef4444' : 'var(--on-surface-variant)' }}>
                 {user.role}
               </span>
               {user.isPro && <span className="badge badge-gold" style={{ marginLeft: '0.5rem' }}>PRO</span>}
@@ -138,17 +139,17 @@ export default function Profile() {
                 <div className="profile-mini-label">Tests Taken</div>
               </div>
               <div className="profile-mini-stat">
-                <div className="profile-mini-val" style={{ color: '#f8bd2a' }}>{Math.round(user.avgScore ?? 0)}%</div>
+                <div className="profile-mini-val" style={{ color: 'var(--secondary)' }}>{Math.round(user.avgScore ?? 0)}%</div>
                 <div className="profile-mini-label">Avg Score</div>
               </div>
               <div className="profile-mini-stat">
-                <div className="profile-mini-val" style={{ color: '#4ade80' }}>{user.streak ?? 0}</div>
+                <div className="profile-mini-val" style={{ color: 'var(--success)' }}>{user.streak ?? 0}</div>
                 <div className="profile-mini-label">Day Streak</div>
               </div>
             </div>
 
             {user.branch && (
-              <div style={{ marginTop: '1rem', padding: '0.6rem 1rem', background: 'rgba(255,255,255,0.04)', borderRadius: '8px', fontSize: '0.83rem', color: 'var(--on-surface-variant)' }}>
+              <div style={{ marginTop: '1rem', padding: '0.6rem 1rem', background: 'color-mix(in srgb, var(--on-surface) 4%, transparent)', borderRadius: '8px', fontSize: '0.83rem', color: 'var(--on-surface-variant)' }}>
                 <span className="material-icons" style={{ fontSize: '0.9rem', verticalAlign: 'middle', marginRight: '0.3rem' }}>school</span>
                 {user.branch}
                 {user.targetYear && ` • Target ${user.targetYear}`}
@@ -171,7 +172,7 @@ export default function Profile() {
             </h2>
 
             {saved && (
-              <div style={{ background: 'rgba(74,222,128,0.1)', border: '1px solid #4ade8099', borderRadius: '8px', padding: '0.75rem 1rem', marginBottom: '1rem', color: '#4ade80', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <div style={{ background: 'rgba(74,222,128,0.1)', border: '1px solid color-mix(in srgb, var(--success) 60%, transparent)', borderRadius: '8px', padding: '0.75rem 1rem', marginBottom: '1rem', color: 'var(--success)', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <span className="material-icons" style={{ fontSize: '1rem' }}>check_circle</span>
                 Profile updated successfully!
               </div>
@@ -201,7 +202,12 @@ export default function Profile() {
                 </div>
                 <div className="field-group">
                   <label className="field-label">Level (UG/PG)</label>
-                  <select className="field-select" value={form.ugOrPg} onChange={e => setForm({ ...form, ugOrPg: e.target.value })} required>
+                  <select className="field-select" value={form.ugOrPg} onChange={e => {
+                    const level = e.target.value
+                    const allowed = level === 'PG' ? PG_BRANCHES : BRANCHES
+                    // Clear a stream that belongs to the other level so it doesn't carry over.
+                    setForm({ ...form, ugOrPg: level, branch: allowed.includes(form.branch) ? form.branch : '' })
+                  }} required>
                     <option value="">Select level</option>
                     <option value="UG">Undergraduate (UG)</option>
                     <option value="PG">Postgraduate (PG)</option>
@@ -226,7 +232,7 @@ export default function Profile() {
                     required
                   />
                   <span style={{ fontSize: '0.72rem', color: 'var(--on-surface-variant)', marginTop: '0.35rem', display: 'block' }}>
-                    Your best NEET All-India Rank (a lower number is better).
+                    {form.ugOrPg === 'PG' ? 'Your NEET PG All-India Rank from the NBEMS scorecard' : 'Your best NEET All-India Rank'} (a lower number is better).
                     {user.role !== 'ADMIN' && user.rankUpdates >= 2 && ' Limit reached — contact admin to request more changes.'}
                   </span>
                 </div>
@@ -234,7 +240,7 @@ export default function Profile() {
                   <label className="field-label">Stream / Branch</label>
                   <select className="field-select" value={form.branch} onChange={e => setForm({ ...form, branch: e.target.value })}>
                     <option value="">Select branch</option>
-                    {BRANCHES.map(b => <option key={b}>{b}</option>)}
+                    {(form.ugOrPg === 'PG' ? PG_BRANCHES : BRANCHES).map(b => <option key={b}>{b}</option>)}
                   </select>
                 </div>
                 <div className="field-group">
@@ -273,7 +279,7 @@ export default function Profile() {
           {/* Test History */}
           <div className="card animate-in" style={{ padding: '1.75rem' }}>
             <h2 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <span className="material-icons" style={{ color: '#f8bd2a' }}>history</span>
+              <span className="material-icons" style={{ color: 'var(--secondary)' }}>history</span>
               Test History
             </h2>
 
@@ -289,15 +295,15 @@ export default function Profile() {
               <div>
                 {attempts.map((a, i) => {
                   const pct = Math.round((a.score / a.totalMarks) * 100)
-                  const color = pct >= 80 ? '#4ade80' : pct >= 60 ? '#f8bd2a' : '#d32f2f'
+                  const color = pct >= 80 ? 'var(--success)' : pct >= 60 ? 'var(--secondary)' : 'var(--primary)'
                   return (
-                    <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '1rem', alignItems: 'center', padding: '0.9rem 0', borderBottom: i < attempts.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none' }}>
+                    <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '1rem', alignItems: 'center', padding: '0.9rem 0', borderBottom: i < attempts.length - 1 ? '1px solid color-mix(in srgb, var(--on-surface) 5%, transparent)' : 'none' }}>
                       <div>
                         <div style={{ fontWeight: 600, fontSize: '0.9rem', marginBottom: '0.2rem' }}>{a.test?.title}</div>
                         <div style={{ display: 'flex', gap: '0.75rem', fontSize: '0.73rem', color: 'var(--on-surface-variant)' }}>
                           <span><span className="material-icons" style={{ fontSize: '0.75rem', verticalAlign: 'middle' }}>schedule</span> {Math.floor(a.timeTaken / 60)}m {a.timeTaken % 60}s</span>
                           <span><span className="material-icons" style={{ fontSize: '0.75rem', verticalAlign: 'middle' }}>calendar_today</span> {new Date(a.createdAt).toLocaleDateString()}</span>
-                          <span style={{ background: 'rgba(255,255,255,0.05)', padding: '0.1rem 0.4rem', borderRadius: '4px' }}>{a.test?.difficulty}</span>
+                          <span style={{ background: 'color-mix(in srgb, var(--on-surface) 5%, transparent)', padding: '0.1rem 0.4rem', borderRadius: '4px' }}>{a.test?.difficulty}</span>
                         </div>
                       </div>
                       <div style={{ textAlign: 'right' }}>

@@ -14,7 +14,7 @@ const EXPERTS = [
     price: '₹799 / 45 min',
     available: true,
     avatar: 'PS',
-    color: '#d32f2f',
+    color: 'var(--primary)',
   },
   {
     id: 2,
@@ -27,7 +27,7 @@ const EXPERTS = [
     price: '₹599 / 45 min',
     available: true,
     avatar: 'RK',
-    color: '#f8bd2a',
+    color: 'var(--secondary)',
   },
   {
     id: 3,
@@ -40,7 +40,7 @@ const EXPERTS = [
     price: '₹699 / 45 min',
     available: false,
     avatar: 'AS',
-    color: '#4ade80',
+    color: 'var(--success)',
   },
 ]
 

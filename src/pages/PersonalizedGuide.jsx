@@ -3,6 +3,8 @@ import { useAuth } from '../context/AuthContext'
 import PaymentScanner from '../components/PaymentScanner'
 import WhatsAppIcon from '../components/WhatsAppIcon'
 import { openWhatsApp } from '../utils/whatsapp'
+import { PG_PLANS } from '../constants/pgPlans'
+import { isPg } from '../utils/level'
 import './PersonalizedGuide.css'
 
 const PLANS = [
@@ -12,7 +14,7 @@ const PLANS = [
     price: '₹25,000',
     gst: '+ GST',
     tagline: 'Comprehensive guidance & support for students seeking admission through merit-based counseling.',
-    accent: '#f8bd2a',
+    accent: 'var(--secondary)',
     badge: 'Most Popular',
     highlights: [
       'Instant exam, result & counseling alerts — Email, WhatsApp, SMS & Calls',
@@ -38,7 +40,7 @@ const PLANS = [
     price: '₹2,00,000',
     gst: '+ GST',
     tagline: 'Premium end-to-end admission management for students seeking admission through Management Quota or NRI Quota.',
-    accent: '#d32f2f',
+    accent: 'var(--primary)',
     badge: 'White-Glove',
     highlights: [
       'Everything in Pro, plus full end-to-end admission management',
@@ -62,8 +64,13 @@ const PLANS = [
 export default function PersonalizedGuide() {
   const { user } = useAuth()
   const [detailPlan, setDetailPlan] = useState(null)
+  const pg = isPg(user) && user?.role !== 'ADMIN'
+  const plans = pg ? PG_PLANS : PLANS
+  const priceOf = (plan) => plan.price || 'Price coming soon'
+  const anyPriced = plans.some(p => p.price)
 
-  const openWhatsApp = (planKey) => {
+  // Opens a prefilled WhatsApp enquiry for a plan. (Named `enquire` so it does not shadow the imported openWhatsApp helper.)
+  const enquire = (planKey) => {
     const name  = user?.name  || 'Not provided'
     const email = user?.email || 'Not provided'
     const course = user?.ugOrPg
@@ -71,11 +78,13 @@ export default function PersonalizedGuide() {
       : 'Not provided'
 
     const messages = {
+      'pg-pro': `Hello,\n\nI am interested in the *PG Pro Subscription*. I would like guidance on NEET PG counselling — college and speciality selection, cut-off analysis, seat matrix, and choice filling across rounds.\n\n*My Details:*\nName: ${name}\nEmail: ${email}\nCourse: ${course}\n\nPlease share the pricing details and how I can get started.\n\nThank you.`,
+      'pg-elite': `Hello,\n\nI am interested in the *PG Elite Subscription*. I would like end-to-end assistance for securing a PG seat through Management / NRI / Deemed quota, including seat availability, college coordination and admission support.\n\n*My Details:*\nName: ${name}\nEmail: ${email}\nCourse: ${course}\n\nPlease share the process, pricing and how I can proceed.\n\nThank you.`,
       pro: `Hello,\n\nI am interested in the *Pro Subscription*. I would like guidance regarding admissions, counseling, college selection, cut-off analysis, seat matrix, and the complete counseling process.\n\n*My Details:*\nName: ${name}\nEmail: ${email}\nCourse: ${course}\n\nPlease share the next steps, pricing details, and how I can get started.\n\nThank you.`,
       elite: `Hello,\n\nI am interested in the *Elite Subscription*. I would like complete end-to-end assistance for securing admission through Management Quota/NRI Quota, including seat availability, college coordination, and admission support.\n\n*My Details:*\nName: ${name}\nEmail: ${email}\nCourse: ${course}\n\nPlease share the process, eligibility requirements, and how I can proceed.\n\nThank you.`,
     }
 
-    openWhatsApp(messages[planKey] || messages.pro)
+    openWhatsApp(messages[planKey] || messages[pg ? 'pg-pro' : 'pro'])
   }
 
   return (
@@ -85,7 +94,7 @@ export default function PersonalizedGuide() {
           <p className="section-label">Premium</p>
           <h1 className="page-title">
             <span className="material-icons" style={{ verticalAlign: '-4px', color: 'var(--secondary)', marginRight: '0.4rem' }}>workspace_premium</span>
-            Personalized Guide
+            {pg ? 'PG Packages' : 'Personalized Guide'}
           </h1>
           <p className="page-subtitle">
             A dedicated team that walks with you from exam updates to final seat confirmation —
@@ -103,17 +112,17 @@ export default function PersonalizedGuide() {
         </div>
       </div>
 
-      <div className="pg-purchase-layout">
+      <div className={`pg-purchase-layout ${anyPriced ? '' : 'pg-no-pay'}`}>
         <div className="pg-plans-wrap">
           {/* Plans side by side */}
           <div className="pg-plans animate-in">
-            {PLANS.map(plan => (
-              <div key={plan.key} className={`pg-plan card ${plan.key === 'elite' ? 'pg-plan-elite' : ''}`} style={{ '--accent': plan.accent }}>
+            {plans.map(plan => (
+              <div key={plan.key} className={`pg-plan card ${plan.key.endsWith('elite') ? 'pg-plan-elite' : ''}`} style={{ '--accent': plan.accent }}>
                 <div className="pg-plan-head">
                   <span className="pg-plan-badge">{plan.badge}</span>
                   <h3 className="pg-plan-name">{plan.name}</h3>
                   <div className="pg-plan-price">
-                    {plan.price} <span className="pg-plan-gst">{plan.gst}</span>
+                    {priceOf(plan)} {plan.price && <span className="pg-plan-gst">{plan.gst}</span>}
                   </div>
                   <p className="pg-plan-tagline">{plan.tagline}</p>
                 </div>
@@ -128,9 +137,9 @@ export default function PersonalizedGuide() {
                 </ul>
 
                 <div className="pg-plan-actions">
-                  <button className="btn-primary" onClick={() => openWhatsApp(plan.key)}>
+                  <button className="btn-primary" onClick={() => enquire(plan.key)}>
                     <WhatsAppIcon />
-                    Get {plan.key === 'pro' ? 'Pro' : 'Elite'}
+                    {plan.price ? `Get ${plan.shortName || (plan.key === 'pro' ? 'Pro' : 'Elite')}` : 'Enquire on WhatsApp'}
                   </button>
                   <button className="btn-secondary" onClick={() => setDetailPlan(plan)}>
                     See full details
@@ -141,13 +150,17 @@ export default function PersonalizedGuide() {
           </div>
 
           <p className="pg-foot-note">
-            Prices are exclusive of GST. After payment, share the screenshot with our team on WhatsApp to confirm enrollment and next steps.
+            {anyPriced
+              ? 'Prices are exclusive of GST. After payment, share the screenshot with our team on WhatsApp to confirm enrollment and next steps.'
+              : 'Pricing for NEET PG packages is being finalised. Tap Enquire on WhatsApp and our team will share the details and enrol you.'}
           </p>
         </div>
 
-        <aside className="pg-payment-section animate-in">
-          <PaymentScanner service="Premium Plan" note="Campus Bull premium plan payment" />
-        </aside>
+        {anyPriced && (
+          <aside className="pg-payment-section animate-in">
+            <PaymentScanner service={pg ? 'PG Premium Plan' : 'Premium Plan'} note="Campus Bull premium plan payment" />
+          </aside>
+        )}
       </div>
 
       {/* Full details modal */}
@@ -160,7 +173,7 @@ export default function PersonalizedGuide() {
             <div className="pg-modal-head" style={{ '--accent': detailPlan.accent }}>
               <span className="pg-plan-badge">{detailPlan.badge}</span>
               <h3 className="pg-plan-name">{detailPlan.name}</h3>
-              <div className="pg-plan-price">{detailPlan.price} <span className="pg-plan-gst">{detailPlan.gst}</span></div>
+              <div className="pg-plan-price">{priceOf(detailPlan)} {detailPlan.price && <span className="pg-plan-gst">{detailPlan.gst}</span>}</div>
               <p className="pg-plan-tagline">{detailPlan.tagline}</p>
             </div>
 
@@ -182,7 +195,7 @@ export default function PersonalizedGuide() {
             </div>
 
             <div className="pg-modal-foot">
-              <button className="btn-primary" onClick={() => openWhatsApp(detailPlan.key)}>
+              <button className="btn-primary" onClick={() => enquire(detailPlan.key)}>
                 <WhatsAppIcon />
                 Talk to our team on WhatsApp
               </button>

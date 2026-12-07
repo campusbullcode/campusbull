@@ -12,7 +12,7 @@
   justify-content: space-between;
   padding: 0.875rem 1.5rem;
   gap: 1.5rem;
-  border-bottom: 1px solid rgba(91,64,61,0.12);
+  border-bottom: 1px solid color-mix(in srgb, var(--outline-variant) 12%, transparent);
   position: sticky;
   top: 0;
   z-index: 10;
@@ -59,7 +59,7 @@
   min-width: 200px;
   padding: 1.25rem;
   overflow-y: auto;
-  border-right: 1px solid rgba(91,64,61,0.1);
+  border-right: 1px solid color-mix(in srgb, var(--outline-variant) 10%, transparent);
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -87,7 +87,7 @@
 .q-answered { background: rgba(211,47,47,0.25) !important; color: var(--primary) !important; }
 .q-current { outline: 2px solid var(--primary); }
 .q-marked { background: rgba(248,189,42,0.2) !important; color: var(--secondary) !important; }
-.q-correct { background: rgba(74,222,128,0.25) !important; color: #4ade80 !important; }
+.q-correct { background: rgba(74,222,128,0.25) !important; color: var(--success) !important; }
 .q-wrong { background: rgba(211,47,47,0.25) !important; color: var(--primary) !important; }
 
 .q-legend { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.5rem; }
@@ -223,7 +223,7 @@
 .result-questions { display: flex; flex-direction: column; gap: 1rem; }
 
 .result-q { padding: 1.25rem; }
-.card-correct { border-left: 3px solid #4ade80; }
+.card-correct { border-left: 3px solid var(--success); }
 .card-wrong { border-left: 3px solid var(--primary); }
 
 .result-option {
@@ -235,7 +235,7 @@
   margin-top: 0.3rem;
 }
 
-.opt-correct { background: rgba(74,222,128,0.1); color: #4ade80; }
+.opt-correct { background: rgba(74,222,128,0.1); color: var(--success); }
 .opt-wrong { background: rgba(211,47,47,0.1); color: var(--primary); }
 
 /* === Mobile test interface ============================ */
@@ -268,7 +268,7 @@
     width: 100%;
     min-width: 0;
     border-right: none;
-    border-top: 1px solid rgba(91,64,61,0.15);
+    border-top: 1px solid color-mix(in srgb, var(--outline-variant) 15%, transparent);
     overflow: visible;
   }
   .q-grid { grid-template-columns: repeat(8, 1fr); }

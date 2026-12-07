@@ -24,7 +24,8 @@ model User {
   category     String?
   domicile     String?
   isPro        Boolean       @default(false)
-  streak       Int           @default(0)
+  proExpiresAt DateTime?     // null while isPro = true means PRO with no end date (set manually by an admin)
+  streak      Int           @default(0)
   testsTaken   Int           @default(0)
   avgScore     Float         @default(0)
   bestRank     Int?
@@ -157,4 +158,32 @@ model CollegeAllotment {
   year       String?
   category   String?
   college    College  @relation(fields: [collegeId], references: [id])
+}
+
+// A payment the student reports after paying by UPI (QR / UPI ID). There is no payment gateway,
+// so every row starts PENDING and an admin verifies the UTR against the bank/UPI statement.
+// userId is a plain column (no FK) and name/email/phone are snapshots, so the record survives
+// the user being deleted.
+model Payment {
+  id         String    @id @default(uuid())
+  userId     String?
+  name       String
+  email      String
+  phone      String?
+  service    String
+  amount     Float?
+  utr        String    @unique
+  notes      String?
+  status     String    @default("PENDING") // PENDING, VERIFIED, REJECTED
+  adminNote  String?
+  reviewedAt DateTime?
+  reviewedBy String?
+  proDays    Int?      // days of PRO added to the student when this payment was verified (null = none)
+  proFrom    DateTime? // when that PRO period started
+  proUntil   DateTime? // when that PRO period ends
+  createdAt  DateTime  @default(now())
+
+  @@index([status])
+  @@index([userId])
+  @@index([createdAt])
 }

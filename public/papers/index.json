@@ -8,5 +8,153 @@
     "questionCount": 200,
     "gradedCount": 200,
     "pdfUrl": "/papers/neet-2021.pdf"
+  },
+  {
+    "slug": "neet-2020",
+    "title": "NEET (UG) 2020",
+    "year": "2020",
+    "level": "UG",
+    "note": "Official NTA question paper (Test Booklet Set E1, 180 questions). Opens on the National Testing Agency server.",
+    "pdfUrl": "https://cdnbbsr.s3waas.gov.in/s37bc1ec1d9c3426357e69acd5bf320061/uploads/2022/02/2022021555.pdf"
+  },
+  {
+    "slug": "neet-2025",
+    "title": "NEET (UG) 2025",
+    "year": "2025",
+    "level": "UG",
+    "note": "Test booklet Code 45 (English), 180 questions. NTA paper as distributed by Aakash. 114 of 180 questions are typed text; the rest (chemical structures, fractions, tables) show as images. Answer key as published by Aakash; a few questions with disputed/no key are left ungraded.",
+    "pdfUrl": "/papers/neet-2025.pdf",
+    "optionStyle": "1234",
+    "durationMin": 180,
+    "questionCount": 180,
+    "gradedCount": 179
+  },
+  {
+    "slug": "neet-2024",
+    "title": "NEET (UG) 2024",
+    "year": "2024",
+    "level": "UG",
+    "note": "Test booklet Code T1 (English), 200 questions with choice in Section B. NTA paper as distributed by Aakash. 118 of 200 questions are typed text; the rest (chemical structures, fractions, tables) show as images. Answer key as published by Aakash; a few questions with disputed/no key are left ungraded.",
+    "pdfUrl": "/papers/neet-2024.pdf",
+    "optionStyle": "1234",
+    "durationMin": 200,
+    "questionCount": 200,
+    "gradedCount": 200
+  },
+  {
+    "slug": "neet-2023",
+    "title": "NEET (UG) 2023",
+    "year": "2023",
+    "level": "UG",
+    "note": "Test booklet Code E1 (English), 200 questions with choice in Section B. NTA paper as distributed by Aakash. 136 of 200 questions are typed text; the rest (chemical structures, fractions, tables) show as images. Answer key as published by Aakash; a few questions with disputed/no key are left ungraded.",
+    "pdfUrl": "/papers/neet-2023.pdf",
+    "optionStyle": "1234",
+    "durationMin": 200,
+    "questionCount": 200,
+    "gradedCount": 199
+  },
+  {
+    "slug": "neet-2022",
+    "title": "NEET (UG) 2022",
+    "year": "2022",
+    "level": "UG",
+    "note": "Code Q1 questions with answers, typeset by Aakash (not the NTA booklet). 144 of 200 questions are typed text; the rest (chemical structures, fractions, tables) show as images. Answer key as published by Aakash; a few questions with disputed/no key are left ungraded.",
+    "pdfUrl": "/papers/neet-2022.pdf",
+    "optionStyle": "1234",
+    "durationMin": 200,
+    "questionCount": 200,
+    "gradedCount": 196
+  },
+  {
+    "slug": "neet-pg-2023",
+    "title": "NEET PG 2023",
+    "year": "2023",
+    "level": "PG",
+    "pdfUrl": "/papers/neet-pg-2023.pdf",
+    "note": "Memory-based reconstruction compiled by PrepLadder; NBEMS has not published this paper, so answers are unofficial. 200 questions with figures.",
+    "optionStyle": "ABCD",
+    "durationMin": 210,
+    "questionCount": 200,
+    "gradedCount": 200
+  },
+  {
+    "slug": "neet-pg-2022",
+    "title": "NEET PG 2022",
+    "year": "2022",
+    "level": "PG",
+    "pdfUrl": "/papers/neet-pg-2022.pdf",
+    "note": "Memory-based reconstruction compiled by PrepLadder; NBEMS has not published this paper, so answers are unofficial. 200 questions with figures.",
+    "optionStyle": "ABCD",
+    "durationMin": 210,
+    "questionCount": 200,
+    "gradedCount": 200
+  },
+  {
+    "slug": "neet-pg-2021",
+    "title": "NEET PG 2021",
+    "year": "2021",
+    "level": "PG",
+    "pdfUrl": "/papers/neet-pg-2021.pdf",
+    "note": "Memory-based reconstruction compiled by PrepLadder; NBEMS has not published this paper, so answers are unofficial. 200 questions with figures.",
+    "optionStyle": "ABCD",
+    "durationMin": 210,
+    "questionCount": 200,
+    "gradedCount": 200
+  },
+  {
+    "slug": "neet-pg-2025",
+    "title": "NEET PG 2025",
+    "year": "2025",
+    "level": "PG",
+    "pdfUrl": "/papers/neet-pg-2025.pdf",
+    "note": "Recall questions compiled by PrepLadder (PDF only). Memory-based, unofficial answers."
+  },
+  {
+    "slug": "neet-pg-2024",
+    "title": "NEET PG 2024",
+    "year": "2024",
+    "level": "PG",
+    "pdfUrl": "/papers/neet-pg-2024.pdf",
+    "note": "Partial: 38 recalled questions compiled by PrepLadder (2 unusable ones omitted). Memory-based, unofficial answers.",
+    "optionStyle": "ABCD",
+    "durationMin": 48,
+    "questionCount": 38,
+    "gradedCount": 38
+  },
+  {
+    "slug": "neet-pg-2020",
+    "title": "NEET PG 2020",
+    "year": "2020",
+    "level": "PG",
+    "pdfUrl": "/papers/neet-pg-2020.pdf",
+    "note": "Question bank of 300 recalled questions compiled by PrepLadder; attempt as a practice test. Memory-based, unofficial answers.",
+    "optionStyle": "ABCD",
+    "durationMin": 270,
+    "questionCount": 300,
+    "gradedCount": 300
+  },
+  {
+    "slug": "neet-pg-2019",
+    "title": "NEET PG 2019",
+    "year": "2019",
+    "level": "PG",
+    "pdfUrl": "/papers/neet-pg-2019.pdf",
+    "note": "Question bank of 298 recalled questions compiled by PrepLadder; attempt as a practice test. Memory-based, unofficial answers.",
+    "optionStyle": "ABCD",
+    "durationMin": 270,
+    "questionCount": 298,
+    "gradedCount": 298
+  },
+  {
+    "slug": "neet-pg-2018",
+    "title": "NEET PG 2018",
+    "year": "2018",
+    "level": "PG",
+    "pdfUrl": "/papers/neet-pg-2018.pdf",
+    "note": "Question bank of 300 recalled questions compiled by PrepLadder; attempt as a practice test. Memory-based, unofficial answers.",
+    "optionStyle": "ABCD",
+    "durationMin": 270,
+    "questionCount": 300,
+    "gradedCount": 300
   }
 ]

@@ -1,19 +1,23 @@
 import jwt from 'jsonwebtoken'
+import { sweepProExpiry } from '../utils/proExpiry.js'
 
-export const verifyToken = (req, res, next) => {
+export const verifyToken = async (req, res, next) => {
   const token = req.header('Authorization')?.split(' ')[1] // Bearer token
 
   if (!token) {
     return res.status(401).json({ error: 'Access Denied: No token provided' })
   }
 
+  let verified
   try {
-    const verified = jwt.verify(token, process.env.JWT_SECRET)
-    req.user = verified // { userId, role }
-    next()
+    verified = jwt.verify(token, process.env.JWT_SECRET)
   } catch (error) {
-    res.status(400).json({ error: 'Invalid Token' })
+    return res.status(400).json({ error: 'Invalid Token' })
   }
+
+  req.user = verified // { userId, role }
+  await sweepProExpiry() // switch lapsed PRO users back to free before the route reads isPro (never throws)
+  next()
 }
 
 export const requireAdmin = (req, res, next) => {

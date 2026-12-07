@@ -139,7 +139,7 @@
   font-size: 0.825rem;
   color: var(--on-surface-variant);
   padding: 0.4rem 0;
-  border-bottom: 1px solid rgba(91,64,61,0.1);
+  border-bottom: 1px solid color-mix(in srgb, var(--outline-variant) 10%, transparent);
 }
 
 .booking-row:last-child { border-bottom: none; }

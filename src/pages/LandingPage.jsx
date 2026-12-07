@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { apiFetch } from '../utils/api'
 import './LandingPage.css'
+import ThemeToggle from '../components/ThemeToggle'
 
 /* ── Placeholder avatar initials component ── */
 const Avatar = ({ letter, bg }) => (
@@ -20,7 +21,7 @@ const Avatar = ({ letter, bg }) => (
       width: 38,
       height: 38,
       borderRadius: '50%',
-      border: '2px solid #131314',
+      border: '2px solid var(--surface)',
       marginLeft: -10,
       flexShrink: 0,
     }}
@@ -37,47 +38,47 @@ const DashboardPreview = () => (
     style={{ width: '100%', borderRadius: 10, display: 'block' }}
   >
     {/* background */}
-    <rect width="480" height="300" fill="#201f20" rx="10" />
+    <rect width="480" height="300" fill="var(--surface-container)" rx="10" />
 
     {/* top bar */}
-    <rect x="0" y="0" width="480" height="40" fill="#1c1b1c" rx="10" />
-    <rect x="10" y="14" width="60" height="12" fill="#353436" rx="4" />
-    <circle cx="450" cy="20" r="10" fill="#353436" />
-    <circle cx="425" cy="20" r="10" fill="#353436" />
+    <rect x="0" y="0" width="480" height="40" fill="var(--surface-low)" rx="10" />
+    <rect x="10" y="14" width="60" height="12" fill="var(--surface-highest)" rx="4" />
+    <circle cx="450" cy="20" r="10" fill="var(--surface-highest)" />
+    <circle cx="425" cy="20" r="10" fill="var(--surface-highest)" />
 
     {/* sidebar */}
-    <rect x="0" y="40" width="100" height="260" fill="#1c1b1c" />
-    <rect x="12" y="60" width="76" height="8" fill="#353436" rx="3" />
-    <rect x="12" y="80" width="60" height="8" fill="#2a2a2b" rx="3" />
-    <rect x="12" y="100" width="70" height="8" fill="#2a2a2b" rx="3" />
-    <rect x="12" y="120" width="55" height="8" fill="#2a2a2b" rx="3" />
-    <rect x="12" y="140" width="65" height="8" fill="#2a2a2b" rx="3" />
+    <rect x="0" y="40" width="100" height="260" fill="var(--surface-low)" />
+    <rect x="12" y="60" width="76" height="8" fill="var(--surface-highest)" rx="3" />
+    <rect x="12" y="80" width="60" height="8" fill="var(--surface-high)" rx="3" />
+    <rect x="12" y="100" width="70" height="8" fill="var(--surface-high)" rx="3" />
+    <rect x="12" y="120" width="55" height="8" fill="var(--surface-high)" rx="3" />
+    <rect x="12" y="140" width="65" height="8" fill="var(--surface-high)" rx="3" />
     <rect x="12" y="160" width="58" height="8" fill="#d32f2f" rx="3" opacity="0.8" />
-    <rect x="12" y="180" width="70" height="8" fill="#2a2a2b" rx="3" />
+    <rect x="12" y="180" width="70" height="8" fill="var(--surface-high)" rx="3" />
 
     {/* stat cards */}
-    <rect x="116" y="54" width="80" height="56" fill="#353436" rx="8" />
+    <rect x="116" y="54" width="80" height="56" fill="var(--surface-highest)" rx="8" />
     <rect x="122" y="62" width="40" height="6" fill="#5b403d" rx="2" />
     <rect x="122" y="74" width="55" height="10" fill="#ffb3ac" rx="2" opacity="0.85" />
     <rect x="122" y="90" width="30" height="6" fill="#f8bd2a" rx="2" opacity="0.6" />
 
-    <rect x="208" y="54" width="80" height="56" fill="#353436" rx="8" />
+    <rect x="208" y="54" width="80" height="56" fill="var(--surface-highest)" rx="8" />
     <rect x="214" y="62" width="40" height="6" fill="#5b403d" rx="2" />
     <rect x="214" y="74" width="55" height="10" fill="#f8bd2a" rx="2" opacity="0.85" />
     <rect x="214" y="90" width="30" height="6" fill="#f8bd2a" rx="2" opacity="0.4" />
 
-    <rect x="300" y="54" width="80" height="56" fill="#353436" rx="8" />
+    <rect x="300" y="54" width="80" height="56" fill="var(--surface-highest)" rx="8" />
     <rect x="306" y="62" width="40" height="6" fill="#5b403d" rx="2" />
     <rect x="306" y="74" width="55" height="10" fill="#ffb3ac" rx="2" opacity="0.7" />
     <rect x="306" y="90" width="30" height="6" fill="#ffb3ac" rx="2" opacity="0.4" />
 
-    <rect x="392" y="54" width="76" height="56" fill="#353436" rx="8" />
+    <rect x="392" y="54" width="76" height="56" fill="var(--surface-highest)" rx="8" />
     <rect x="398" y="62" width="40" height="6" fill="#5b403d" rx="2" />
-    <rect x="398" y="74" width="50" height="10" fill="#4ade80" rx="2" opacity="0.75" />
-    <rect x="398" y="90" width="28" height="6" fill="#4ade80" rx="2" opacity="0.4" />
+    <rect x="398" y="74" width="50" height="10" fill="var(--success)" rx="2" opacity="0.75" />
+    <rect x="398" y="90" width="28" height="6" fill="var(--success)" rx="2" opacity="0.4" />
 
     {/* chart area */}
-    <rect x="116" y="124" width="240" height="130" fill="#353436" rx="8" />
+    <rect x="116" y="124" width="240" height="130" fill="var(--surface-highest)" rx="8" />
     <polyline
       points="130,230 160,200 190,210 220,175 250,180 280,150 310,160 340,135"
       fill="none"
@@ -97,11 +98,11 @@ const DashboardPreview = () => (
     />
 
     {/* mini list */}
-    <rect x="368" y="124" width="100" height="130" fill="#353436" rx="8" />
+    <rect x="368" y="124" width="100" height="130" fill="var(--surface-highest)" rx="8" />
     <rect x="376" y="135" width="60" height="7" fill="#5b403d" rx="2" />
     {[0,1,2,3,4].map(i => (
       <g key={i}>
-        <rect x="376" y={152 + i*18} width="84" height="6" fill="#2a2a2b" rx="2" />
+        <rect x="376" y={152 + i*18} width="84" height="6" fill="var(--surface-high)" rx="2" />
         <rect x="376" y={152 + i*18} width={30 + i * 8} height="6" fill="#ffb3ac" rx="2" opacity={0.5 + i * 0.08} />
       </g>
     ))}
@@ -111,7 +112,7 @@ const DashboardPreview = () => (
 /* ── Analytics chart (for bento card) ── */
 const MiniChart = () => (
   <svg viewBox="0 0 220 110" xmlns="http://www.w3.org/2000/svg" style={{ width: '100%', borderRadius: 8, opacity: 0.85 }}>
-    <rect width="220" height="110" fill="#1c1b1c" rx="8" />
+    <rect width="220" height="110" fill="var(--surface-low)" rx="8" />
     <polyline
       points="10,90 40,65 70,72 100,48 130,54 160,30 190,38 210,22"
       fill="none" stroke="#d32f2f" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"
@@ -181,7 +182,7 @@ export default function LandingPage() {
   const setField = (k) => (e) => setAuthForm(f => ({ ...f, [k]: e.target.value }))
 
   return (
-    <div style={{ background: '#131314', minHeight: '100vh', overflowX: 'hidden' }}>
+    <div style={{ background: 'var(--surface)', minHeight: '100vh', overflowX: 'hidden' }}>
 
       {/* ── NAV ── */}
       <nav className="lp-nav">
@@ -194,6 +195,7 @@ export default function LandingPage() {
             <li><a href="#qa">Q/A</a></li>
             <li><a href="#faq">FAQ</a></li>
           </ul>
+          <ThemeToggle />
           <button className="lp-cta-btn lp-nav-cta" onClick={goLogin}>
             Login / Sign Up
           </button>
@@ -471,8 +473,8 @@ export default function LandingPage() {
                 >
                   <defs>
                     <linearGradient id="vg1" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stopColor="#1c1b1c" />
-                      <stop offset="100%" stopColor="#0e0e0f" />
+                      <stop offset="0%" stopColor="var(--surface-low)" />
+                      <stop offset="100%" stopColor="var(--surface-lowest)" />
                     </linearGradient>
                     <linearGradient id="vg2" x1="0" y1="0" x2="1" y2="0">
                       <stop offset="0%" stopColor="#d32f2f" stopOpacity="0.8" />
@@ -501,14 +503,14 @@ export default function LandingPage() {
                     { y: 390, w: 280, label: "Student Success", pct: 0.91, color: "url(#vg2)" },
                   ].map(({ y, w, label, pct, color }) => (
                     <g key={y}>
-                      <text x="70" y={y - 6} fontFamily="Inter, sans-serif" fontSize="10" fill="rgba(229,226,227,0.4)">{label}</text>
-                      <rect x="70" y={y} width={w} height="7" rx="4" fill="#353436" />
+                      <text x="70" y={y - 6} fontFamily="Inter, sans-serif" fontSize="10" fill="color-mix(in srgb, var(--on-surface) 40%, transparent)">{label}</text>
+                      <rect x="70" y={y} width={w} height="7" rx="4" fill="var(--surface-highest)" />
                       <rect x="70" y={y} width={w * pct} height="7" rx="4" fill={color} />
                     </g>
                   ))}
 
                   {/* Bottom label */}
-                  <text x="210" y="450" textAnchor="middle" fontFamily="'Space Grotesk', sans-serif" fontSize="13" fontWeight="700" fill="rgba(229,226,227,0.25)" letterSpacing="3">CAMPUS BULL</text>
+                  <text x="210" y="450" textAnchor="middle" fontFamily="'Space Grotesk', sans-serif" fontSize="13" fontWeight="700" fill="color-mix(in srgb, var(--on-surface) 25%, transparent)" letterSpacing="3">CAMPUS BULL</text>
                 </svg>
                 <div className="lp-value-overlay" />
               </div>

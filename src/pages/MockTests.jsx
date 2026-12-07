@@ -7,7 +7,7 @@ import './MockTests.css'
 const FILTERS = ['All', 'Full Syllabus', 'Chapter', 'PYQ', 'Grand Test']
 const diffColor = { Hard: 'badge-red', Medium: 'badge-gold', Real: 'badge-green', Live: 'badge-gold' }
 
-const subjectColor = { Physics: '#60a5fa', Chemistry: '#f8bd2a', Biology: '#4ade80' }
+const subjectColor = { Physics: 'var(--info)', Chemistry: 'var(--secondary)', Biology: 'var(--success)' }
 
 export default function MockTests() {
   const navigate = useNavigate()
@@ -26,6 +26,7 @@ export default function MockTests() {
     ])
       .then(([papers, stats]) => {
         const paperTests = papers
+          .filter(p => p.level !== 'PG')               // PG papers live on the PG Papers page
           .filter(p => p.questionCount > 0)            // only papers with extracted questions
           .map(p => {
             const s = stats?.[p.slug] || {}
@@ -157,7 +158,7 @@ export default function MockTests() {
                   )}
                 </div>
                 <div className="progress-bar">
-                  <div className="progress-fill" style={{ width: `${t.avgScore == null ? 0 : t.avgScore}%`, background: 'linear-gradient(90deg, #f8bd2a88, #f8bd2a)' }} />
+                  <div className="progress-fill" style={{ width: `${t.avgScore == null ? 0 : t.avgScore}%`, background: 'linear-gradient(90deg, color-mix(in srgb, var(--secondary) 50%, transparent), var(--secondary))' }} />
                 </div>
               </div>
 

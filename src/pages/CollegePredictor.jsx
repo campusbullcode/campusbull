@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { predictorAccess, bumpUsed } from '../constants/predictorLimits'
 import { apiFetch } from '../utils/api'
+import { levelOf } from '../utils/level'
+import { stateLabel } from '../utils/stateLabel'
 import campusBullLogo from '../campus-bull-logo.png'
 import './CollegePredictor.css'
 
@@ -308,7 +310,7 @@ export default function CollegePredictor() {
   // Derive defaults from user profile
   const profileRank = user?.bestRank || ''
   const profileCategory = user?.category || 'GEN'
-  const profileCourse = user?.ugOrPg || 'UG'
+  const profileCourse = levelOf(user)
   const profileState = STATES_LIST.find(s => s.label === user?.domicile)?.value || 'All'
 
   const [courseType,      setCourseType]       = useState(profileCourse)
@@ -323,6 +325,8 @@ export default function CollegePredictor() {
   const [quotasLoading,   setQuotasLoading]    = useState(false)
   const [collegeSearch,   setCollegeSearch]    = useState('')
   const [collegeOptions,  setCollegeOptions]   = useState([])
+  const [branch,          setBranch]           = useState('All')
+  const [branchOptions,   setBranchOptions]    = useState([])
   const [budget,          setBudget]           = useState('')
   const [limit,           setLimit]            = useState('20')
   const [rank,            setRank]             = useState(profileRank)
@@ -336,31 +340,34 @@ export default function CollegePredictor() {
     ? { ...rawAccess, limit: Infinity, left: Infinity, unlimited: true, locked: false }
     : rawAccess
   const lockMessage = access.tier === 'FREE'
-    ? 'PG College Predictor is a PRO feature. MBBS/UG searches are free.'
+    ? 'PG College Predictor is a PRO feature. Get a PG package to unlock it.'
     : 'You have used your College Predictor access. Contact admin for more.'
 
   // Sync profile values if user loads later
   useEffect(() => {
     if (user?.bestRank && !rank) setRank(user.bestRank)
     if (user?.category && category === 'GEN') setCategory(user.category)
-    if (user?.ugOrPg && courseType === 'UG') setCourseType(user.ugOrPg)
+    // Students are locked to their profile level; only admins can switch.
+    if (user && user.role !== 'ADMIN') setCourseType(levelOf(user))
   }, [user])
 
-  // Fetch college names for dropdown
+  // Fetch college names + branches (MBBS/BDS or MD/MS specialities) for the dropdowns.
+  // Both depend on UG/PG, so they refetch when the course level changes.
   useEffect(() => {
-    async function fetchColleges() {
-      try {
-        const query = new URLSearchParams()
-        if (counsellingType !== 'All' && counsellingType !== 'MCC') query.append('counsellingType', counsellingType)
-        if (stateFilter !== 'All') query.append('state', stateFilter)
-        const res = await apiFetch(`/predict/colleges?${query.toString()}`)
-        if (Array.isArray(res)) setCollegeOptions(res)
-      } catch (err) {
-        console.warn('Failed to fetch college names', err)
-      }
-    }
-    fetchColleges()
-  }, [stateFilter, counsellingType])
+    const query = new URLSearchParams()
+    if (counsellingType !== 'All' && counsellingType !== 'MCC') query.append('counsellingType', counsellingType)
+    if (stateFilter !== 'All') query.append('state', stateFilter)
+    query.append('courseType', courseType)
+    const qs = query.toString()
+    setCollegeSearch('')
+    setBranch('All')
+    apiFetch(`/predict/colleges?${qs}`)
+      .then(res => setCollegeOptions(Array.isArray(res) ? res : []))
+      .catch(err => console.warn('Failed to fetch college names', err))
+    apiFetch(`/predict/courses?${qs}`)
+      .then(res => setBranchOptions(Array.isArray(res) ? res : []))
+      .catch(err => console.warn('Failed to fetch branches', err))
+  }, [stateFilter, counsellingType, courseType])
 
   // Compute dynamic categories
   useEffect(() => {
@@ -418,6 +425,7 @@ export default function CollegePredictor() {
           category: category,
           quota: quota,
           collegeName: collegeSearch.trim() || undefined,
+          course: branch !== 'All' ? branch : undefined,
           budget: budget ? Number(budget) : undefined,
           limit: limit
         })
@@ -470,9 +478,9 @@ export default function CollegePredictor() {
     doc.text(`Rank: ${rank || '-'}    Generated: ${new Date().toLocaleDateString()}`, pageW - 40, 40, { align: 'right' })
     doc.setDrawColor(211, 47, 47); doc.setLineWidth(1); doc.line(40, 66, pageW - 40, 66)
 
-    const head = [['College Name', 'State', 'Type', 'Category', 'Quota', 'Fee', 'Year', 'R1', 'R2', 'R3', 'R4', 'R5']]
+    const head = [['College Name', 'State', 'Type', 'Course', 'Category', 'Quota', 'Fee', 'Year', 'R1', 'R2', 'R3', 'R4', 'R5']]
     const body = apiColleges.map(c => [
-      c.name, c.state, c.type, c.category, c.quota || '-', c.course_fee || 'N/A', c.year,
+      c.name, stateLabel(c.state), c.type, c.course || '-', c.category, c.quota || '-', c.course_fee || 'N/A', c.year,
       c.rounds?.r1 || '-', c.rounds?.r2 || '-', c.rounds?.r3 || '-', c.rounds?.r4 || '-', c.rounds?.r5 || '-',
     ])
 
@@ -520,16 +528,19 @@ export default function CollegePredictor() {
 
   const rankLocked = !!user?.bestRank && user?.role !== 'ADMIN'
   const categoryFromProfile = !!user?.category && user?.role !== 'ADMIN'
-  const courseLocked = !!user?.ugOrPg && user?.role !== 'ADMIN'
+  const courseLocked = user?.role !== 'ADMIN'   // students are always locked to their profile level
+  const pg = courseType === 'PG'
 
   return (
     <div className="page-container">
       <div className="page-header animate-in">
         <div>
           <p className="section-label">College Finder</p>
-          <h1 className="page-title">Medical College Predictor</h1>
+          <h1 className="page-title">{pg ? 'PG Medical College Predictor' : 'Medical College Predictor'}</h1>
           <p className="page-subtitle">
-            Find best-fit colleges based on your rank, category &amp; state. Data from MCC &amp; state counselling 2023–24.
+            {pg
+              ? 'Find MD / MS / DNB seats by your NEET PG rank, category, quota & speciality. Data from MCC AIQ & state PG counselling 2023–24.'
+              : 'Find best-fit colleges based on your rank, category & state. Data from MCC & state counselling 2023–24.'}
           </p>
         </div>
       </div>
@@ -541,7 +552,9 @@ export default function CollegePredictor() {
           <div style={{ flex: 1, minWidth: 200 }}>
             <p style={{ fontWeight: 600, marginBottom: '0.2rem' }}>{lockMessage}</p>
             <p style={{ fontSize: '0.8rem', color: 'var(--on-surface-variant)' }}>
-              {access.tier === 'FREE' ? 'Switch to MBBS/UG for free college searches.' : 'Your run has been used.'}
+              {access.tier === 'FREE'
+                ? <>See what is included in <a href="/dashboard/personalized-guide" style={{ color: 'var(--primary)' }}>PG Packages →</a></>
+                : 'Your run has been used.'}
             </p>
           </div>
         </div>
@@ -555,7 +568,7 @@ export default function CollegePredictor() {
       )}
 
       {limitError && (
-        <div className="card" style={{ padding: '0.75rem 1rem', marginBottom: '1.25rem', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#f87171', fontSize: '0.82rem' }}>
+        <div className="card" style={{ padding: '0.75rem 1rem', marginBottom: '1.25rem', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: 'var(--danger)', fontSize: '0.82rem' }}>
           {limitError}
         </div>
       )}
@@ -581,7 +594,7 @@ export default function CollegePredictor() {
           <div className="field-group" style={{ flex: '1 1 160px' }}>
             <label className="field-label">
               <span className="material-icons" style={{ fontSize: '0.9rem' }}>insights</span>
-              {' '}NEET Rank {rankLocked && <span style={{ color: '#4ade80', fontSize: '0.7rem' }}>● From Profile</span>}
+              {' '}{pg ? 'NEET PG Rank' : 'NEET Rank'} {rankLocked && <span style={{ color: 'var(--success)', fontSize: '0.7rem' }}>● From Profile</span>}
             </label>
             <div className="input-icon-wrap">
               <span className="material-icons input-icon">{rankLocked ? 'lock' : 'leaderboard'}</span>
@@ -662,11 +675,23 @@ export default function CollegePredictor() {
           <div className="field-group" style={{ flex: '1 1 120px' }}>
             <label className="field-label">
               <span className="material-icons" style={{ fontSize: '0.9rem' }}>school</span>
-              {' '}Course {courseLocked && <span style={{ color: '#4ade80', fontSize: '0.7rem' }}>● Profile</span>}
+              {' '}Level {courseLocked && <span style={{ color: 'var(--success)', fontSize: '0.7rem' }}>● From Profile</span>}
             </label>
             <select className="field-select" value={courseType} onChange={e => !courseLocked && setCourseType(e.target.value)} disabled={courseLocked} style={{ opacity: courseLocked ? 0.8 : 1, cursor: courseLocked ? 'not-allowed' : 'pointer' }}>
               <option value="UG">UG (MBBS/BDS)</option>
               <option value="PG">PG (MD/MS)</option>
+            </select>
+          </div>
+
+          {/* Branch — MBBS/BDS for UG, MD/MS/DNB specialities for PG */}
+          <div className="field-group" style={{ flex: '1 1 180px' }}>
+            <label className="field-label">
+              <span className="material-icons" style={{ fontSize: '0.9rem' }}>medical_services</span>
+              {' '}{courseType === 'PG' ? 'Speciality / Branch' : 'Course'}
+            </label>
+            <select className="field-select" value={branch} onChange={e => setBranch(e.target.value)}>
+              <option value="All">{courseType === 'PG' ? 'All Branches' : 'All Courses'}</option>
+              {branchOptions.map(b => <option key={b} value={b}>{b}</option>)}
             </select>
           </div>
 
@@ -779,6 +804,9 @@ export default function CollegePredictor() {
                   <th onClick={() => handleSort('type')} style={{ cursor: 'pointer' }}>
                     Type {sortConfig.key === 'type' && (sortConfig.direction === 'asc' ? '↑' : '↓')}
                   </th>
+                  <th onClick={() => handleSort('course')} style={{ cursor: 'pointer' }}>
+                    Course {sortConfig.key === 'course' && (sortConfig.direction === 'asc' ? '↑' : '↓')}
+                  </th>
                   <th onClick={() => handleSort('category')} style={{ cursor: 'pointer' }}>
                     Category {sortConfig.key === 'category' && (sortConfig.direction === 'asc' ? '↑' : '↓')}
                   </th>
@@ -787,6 +815,9 @@ export default function CollegePredictor() {
                   </th>
                   <th onClick={() => handleSort('course_fee')} style={{ cursor: 'pointer' }}>
                     Fee {sortConfig.key === 'course_fee' && (sortConfig.direction === 'asc' ? '↑' : '↓')}
+                  </th>
+                  <th onClick={() => handleSort('year')} style={{ cursor: 'pointer' }}>
+                    Year {sortConfig.key === 'year' && (sortConfig.direction === 'asc' ? '↑' : '↓')}
                   </th>
                   <th>R1</th>
                   <th>R2</th>
@@ -809,20 +840,22 @@ export default function CollegePredictor() {
                     <tr key={c.name + i} style={{ background: c.maxRank && c.maxRank >= rankInt ? 'rgba(74,222,128,0.04)' : undefined }}>
                       <td style={{ color: 'var(--on-surface-variant)', fontSize: '0.8rem' }}>{i + 1}</td>
                       <td style={{ fontWeight: 600, color: 'var(--primary)' }}>{c.name}</td>
-                      <td>{STATES_LIST.find(s => s.value === c.state)?.label || c.state}</td>
+                      <td>{stateLabel(c.state)}</td>
                       <td>
-                        <span style={{ padding: '0.2rem 0.6rem', borderRadius: '1rem', fontSize: '0.75rem', background: c.type?.toLowerCase() === 'ug' ? '#4ade8022' : '#60a5fa22', color: c.type?.toLowerCase() === 'ug' ? '#4ade80' : '#60a5fa', textTransform: 'uppercase' }}>
+                        <span style={{ padding: '0.2rem 0.6rem', borderRadius: '1rem', fontSize: '0.75rem', background: c.type?.toLowerCase() === 'ug' ? 'color-mix(in srgb, var(--success) 13%, transparent)' : 'color-mix(in srgb, var(--info) 13%, transparent)', color: c.type?.toLowerCase() === 'ug' ? 'var(--success)' : 'var(--info)', textTransform: 'uppercase' }}>
                           {c.type}
                         </span>
                       </td>
+                      <td>{c.course || '-'}</td>
                       <td>{c.category}</td>
                       <td>{c.quota || '-'}</td>
                       <td style={{ fontWeight: 600, color: 'var(--on-surface)' }}>{c.course_fee ? `₹${Number(c.course_fee).toLocaleString()}` : '-'}</td>
-                      <td style={{ color: isEligible(c.rounds?.r1) ? '#4ade80' : 'inherit' }}>{c.rounds?.r1 || '-'}</td>
-                      <td style={{ color: isEligible(c.rounds?.r2) ? '#4ade80' : 'inherit' }}>{c.rounds?.r2 || '-'}</td>
-                      <td style={{ color: isEligible(c.rounds?.r3) ? '#4ade80' : 'inherit' }}>{c.rounds?.r3 || '-'}</td>
-                      <td style={{ color: isEligible(c.rounds?.r4) ? '#4ade80' : 'inherit' }}>{c.rounds?.r4 || '-'}</td>
-                      <td style={{ color: isEligible(c.rounds?.r5) ? '#4ade80' : 'inherit' }}>{c.rounds?.r5 || '-'}</td>
+                      <td>{c.year || '-'}</td>
+                      <td style={{ color: isEligible(c.rounds?.r1) ? 'var(--success)' : 'inherit' }}>{c.rounds?.r1 || '-'}</td>
+                      <td style={{ color: isEligible(c.rounds?.r2) ? 'var(--success)' : 'inherit' }}>{c.rounds?.r2 || '-'}</td>
+                      <td style={{ color: isEligible(c.rounds?.r3) ? 'var(--success)' : 'inherit' }}>{c.rounds?.r3 || '-'}</td>
+                      <td style={{ color: isEligible(c.rounds?.r4) ? 'var(--success)' : 'inherit' }}>{c.rounds?.r4 || '-'}</td>
+                      <td style={{ color: isEligible(c.rounds?.r5) ? 'var(--success)' : 'inherit' }}>{c.rounds?.r5 || '-'}</td>
                     </tr>
                   )
                 })}

@@ -1,0 +1,28 @@
+.pctl-layout { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 1.25rem; align-items: start; margin-bottom: 1.25rem; }
+.pctl-form { padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
+.pctl-tabs { display: flex; gap: 0.35rem; background: var(--surface-container-low); padding: 0.25rem; border-radius: 0.75rem; }
+.pctl-tabs button { flex: 1; border: 0; background: transparent; color: var(--on-surface-variant); padding: 0.55rem 0.5rem; border-radius: 0.55rem; cursor: pointer; font-size: 0.82rem; font-weight: 600; }
+.pctl-tabs button.active { background: var(--primary); color: var(--on-primary); }
+.pctl-submit { width: 100%; justify-content: center; }
+.pctl-error { display: block; margin-top: 0.35rem; color: var(--danger); font-size: 0.75rem; }
+.pctl-empty { padding: 2.5rem 1.5rem; text-align: center; color: var(--on-surface-variant); }
+.pctl-empty .material-icons { font-size: 2.5rem; color: var(--primary); display: block; margin-bottom: 0.5rem; }
+.pctl-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin-bottom: 0.75rem; }
+.pctl-line { margin: 0 0 1rem; font-size: 0.95rem; }
+.pctl-cutoffs { padding: 1rem 1.1rem; }
+.pctl-cutoffs h3 { margin: 0 0 0.75rem; font-size: 1rem; }
+.pctl-stage { font-size: 0.7rem; color: var(--on-surface-variant); font-weight: 400; margin-top: 0.15rem; }
+.pctl-ok { color: var(--success); }
+.pctl-no { color: var(--danger); }
+.pctl-ok .material-icons, .pctl-no .material-icons { font-size: 1rem; vertical-align: -3px; margin-right: 0.25rem; }
+.pctl-notes { padding: 1.1rem 1.25rem; }
+.pctl-notes h3 { display: flex; align-items: center; gap: 0.4rem; margin: 0 0 0.6rem; font-size: 1rem; }
+.pctl-notes ul { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.84rem; line-height: 1.55; color: var(--on-surface-variant); }
+.pctl-notes a { color: var(--primary); }
+
+@media (max-width: 860px) {
+  .pctl-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  .pctl-stats { grid-template-columns: minmax(0, 1fr); }
+}

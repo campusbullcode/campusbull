@@ -161,7 +161,7 @@ export default function MockTestInterface() {
             <h2 className="page-title">Test Completed!</h2>
             <div className="result-score gradient-text">{score} / {QUESTIONS.length * 4}</div>
             <div className="result-grid">
-              <div className="result-item"><div className="result-val" style={{ color: '#4ade80' }}>{correct}</div><div className="result-label">Correct</div></div>
+              <div className="result-item"><div className="result-val" style={{ color: 'var(--success)' }}>{correct}</div><div className="result-label">Correct</div></div>
               <div className="result-item"><div className="result-val" style={{ color: 'var(--primary)' }}>{attempted - correct}</div><div className="result-label">Wrong</div></div>
               <div className="result-item"><div className="result-val">{QUESTIONS.length - attempted}</div><div className="result-label">Skipped</div></div>
               <div className="result-item"><div className="result-val" style={{ color: 'var(--secondary)' }}>{Math.round((correct / QUESTIONS.length) * 100)}%</div><div className="result-label">Accuracy</div></div>
@@ -174,7 +174,7 @@ export default function MockTestInterface() {
                 <p style={{ fontSize: '0.875rem', marginBottom: '0.75rem' }}>{q.text}</p>
                 {q.options.map((o, oi) => (
                   <div key={oi} className={`result-option ${oi === q.correct ? 'opt-correct' : oi === answers[i] ? 'opt-wrong' : ''}`}>
-                    {oi === q.correct && <span className="material-icons" style={{ fontSize: '0.9rem', color: '#4ade80' }}>check</span>}
+                    {oi === q.correct && <span className="material-icons" style={{ fontSize: '0.9rem', color: 'var(--success)' }}>check</span>}
                     {oi === answers[i] && oi !== q.correct && <span className="material-icons" style={{ fontSize: '0.9rem', color: 'var(--primary)' }}>close</span>}
                     {o}
                   </div>

@@ -1,21 +1,31 @@
 import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
+import { useTheme } from '../context/ThemeContext'
 import { predictorAccess } from '../constants/predictorLimits'
+import { isPg } from '../utils/level'
+import ThemeToggle from './ThemeToggle'
+import AmbientBackground from './AmbientBackground'
 import campusBullLogo from '../campus-bull-logo.png'
+import campusBullLogoLight from '../campus-bull-logo-light.png'
 import './Layout.css'
 
+// ugOnly items are hidden for PG students; pgOnly items are shown only to PG students.
 const navItems = [
   { to: '/dashboard',                      icon: 'dashboard',       label: 'Home'                  },
-  { to: '/dashboard/rank-predictor',       icon: 'insights',        label: 'Rank Predictor', tool: 'rank'    },
-  { to: '/dashboard/mock-tests',           icon: 'quiz',            label: 'Mock Test'             },
+  { to: '/dashboard/rank-predictor',       icon: 'insights',        label: 'Rank Predictor', tool: 'rank', ugOnly: true },
+  { to: '/dashboard/mock-tests',           icon: 'quiz',            label: 'Mock Test', ugOnly: true },
   { to: '/dashboard/college-predictor',    icon: 'account_balance', label: 'College Predictor', tool: 'college' },
-  { to: '/dashboard/personalized-guide',   icon: 'workspace_premium', label: 'Personalized Guide', premium: true },
+  { to: '/dashboard/bangalore-colleges',   icon: 'location_city',   label: 'Bangalore Colleges'    },
+  { to: '/dashboard/percentile',           icon: 'percent',        label: 'Percentile Generator', pgOnly: true },
+  { to: '/dashboard/pg-papers',            icon: 'library_books',   label: 'PG Papers', pgOnly: true },
+  { to: '/dashboard/personalized-guide',   icon: 'workspace_premium', label: 'Personalized Guide', pgLabel: 'PG Packages', premium: true },
   { to: '/dashboard/profile',              icon: 'manage_accounts', label: 'My Profile'            },
 ]
 
 export default function Layout() {
   const { user, logout } = useAuth()
+  const { isDark } = useTheme()
   const navigate = useNavigate()
   const [navOpen, setNavOpen] = useState(false)
   const [chatOpen, setChatOpen] = useState(false)
@@ -23,6 +33,9 @@ export default function Layout() {
   const [messages, setMessages] = useState([
     { from: 'bot', text: 'Hi! I\'m your Campus Bull assistant 🐂. Ask me anything about NEET, colleges, or counselling!' }
   ])
+
+  const pg = isPg(user) && user?.role !== 'ADMIN'
+  const visibleNav = navItems.filter(item => !(pg && item.ugOnly) && !(!pg && item.pgOnly))
 
   const handleLogout = () => {
     logout()
@@ -36,7 +49,12 @@ export default function Layout() {
     setChatInput('')
     // Simulate bot reply
     setTimeout(() => {
-      const replies = [
+      const replies = pg ? [
+        'Use the College Predictor with your NEET PG rank to see MD/MS/DNB seats across AIQ and state quotas.',
+        'NEET PG counselling runs through MCC (AIQ 50%) and separate state counselling. Keep an eye on the NBEMS and MCC portals.',
+        'Filter by speciality in the College Predictor to compare closing ranks branch by branch.',
+        'Check the fee and bond details of a seat before locking your choice — they vary a lot between colleges.',
+      ] : [
         'Great question! Based on your rank, you can explore AIIMS, MAMC, and MMC.',
         'NEET counselling typically starts 4–6 weeks after results. Stay updated on the NTA portal.',
         'For MBBS seats, check the College Predictor for personalized recommendations!',
@@ -58,6 +76,7 @@ export default function Layout() {
 
   return (
     <div className="app-layout">
+      <AmbientBackground intensity={0.85} className="app-ambient" />
       {/* Mobile menu button */}
       <button className="mobile-menu-btn" onClick={() => setNavOpen(true)} aria-label="Open menu">
         <span className="material-icons">menu</span>
@@ -72,7 +91,7 @@ export default function Layout() {
           <span className="material-icons">close</span>
         </button>
         <div className="sidebar-logo">
-          <img src={campusBullLogo} alt="Campus Bull" className="logo-img" />
+          <img src={isDark ? campusBullLogo : campusBullLogoLight} alt="Campus Bull" className="logo-img" />
         </div>
 
         <div className="sidebar-profile">
@@ -83,13 +102,13 @@ export default function Layout() {
           </div>
           <div>
             <div className="profile-name">{user?.name || 'Student'}</div>
-            <div className="profile-sub">{user?.role === 'ADMIN' ? 'Administrator' : 'NEET Aspirant'}</div>
+            <div className="profile-sub">{user?.role === 'ADMIN' ? 'Administrator' : (pg ? 'NEET PG Aspirant' : 'NEET Aspirant')}</div>
           </div>
           {user?.isPro && <span className="badge badge-gold" style={{ marginLeft: 'auto', fontSize: '0.6rem' }}>PRO</span>}
         </div>
 
         <nav className="sidebar-nav">
-          {navItems.map(item => {
+          {visibleNav.map(item => {
             const locked = item.tool ? predictorAccess(user, item.tool).locked : false
             const showLock = locked || item.premium
             return (
@@ -102,14 +121,14 @@ export default function Layout() {
                 className={({ isActive }) => `nav-item ${isActive ? 'active' : ''} ${locked ? 'locked' : ''}`}
               >
                 <span className="material-icons">{item.icon}</span>
-                <span>{item.label}</span>
+                <span>{pg && item.pgLabel ? item.pgLabel : item.label}</span>
                 {showLock && <span className="material-icons nav-lock">lock</span>}
               </NavLink>
             )
           })}
           
           {user?.role === 'ADMIN' && (
-            <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
+            <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid color-mix(in srgb, var(--on-surface) 10%, transparent)' }}>
               <div style={{ fontSize: '0.65rem', textTransform: 'uppercase', color: 'var(--on-surface-variant)', marginBottom: '0.5rem', paddingLeft: '1rem' }}>Admin Tools</div>
               <NavLink to="/admin" onClick={() => setNavOpen(false)} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
                 <span className="material-icons">admin_panel_settings</span>
@@ -120,6 +139,7 @@ export default function Layout() {
         </nav>
 
         <div className="sidebar-bottom">
+          <ThemeToggle variant="row" />
           {user ? (
             <button className="nav-item logout-btn" onClick={handleLogout}>
               <span className="material-icons">logout</span>

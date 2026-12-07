@@ -14,7 +14,7 @@ router.get('/profile', async (req, res) => {
       where: { id: req.user.userId },
       select: {
         id: true, name: true, email: true, phone: true,
-        role: true, isPro: true, branch: true, category: true,
+        role: true, isPro: true, proExpiresAt: true, branch: true, category: true,
         domicile: true, targetYear: true, streak: true,
         testsTaken: true, avgScore: true, bestRank: true,
         ugOrPg: true, address: true, rankUpdates: true,
@@ -33,7 +33,12 @@ router.get('/profile', async (req, res) => {
 router.patch('/profile', async (req, res) => {
   try {
     const { name, phone, branch, category, domicile, targetYear, ugOrPg, address, bestRank } = req.body
-    
+
+    // ugOrPg decides which data the student sees, so only accept the two valid levels.
+    if (ugOrPg !== undefined && ugOrPg !== '' && ugOrPg !== 'UG' && ugOrPg !== 'PG') {
+      return res.status(400).json({ error: 'Level must be UG or PG' })
+    }
+
     const currentUser = await prisma.user.findUnique({
       where: { id: req.user.userId },
       select: { rankUpdates: true, bestRank: true, role: true }
@@ -63,7 +68,7 @@ router.patch('/profile', async (req, res) => {
       data: updateData,
       select: {
         id: true, name: true, email: true, phone: true,
-        role: true, isPro: true, branch: true, category: true,
+        role: true, isPro: true, proExpiresAt: true, branch: true, category: true,
         domicile: true, targetYear: true, streak: true,
         testsTaken: true, avgScore: true, bestRank: true,
         ugOrPg: true, address: true, rankUpdates: true

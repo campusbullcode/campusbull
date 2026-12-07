@@ -3,11 +3,12 @@ import { useNavigate } from 'react-router-dom'
 import { apiFetch } from '../utils/api'
 import { useAuth } from '../context/AuthContext'
 import { predictorAccess, bumpUsed } from '../constants/predictorLimits'
+import { stateLabel } from '../utils/stateLabel'
 import './RankPredictor.css'
 
 // College mock data removed; we now use real data from the PostgreSQL predictions table.
 
-const tierColor = { S: '#d32f2f', A: '#f8bd2a', B: '#4ade80' }
+const tierColor = { S: 'var(--primary)', A: 'var(--secondary)', B: 'var(--success)' }
 
 // Estimate rank from score (simplified model)
 function predictRank(score) {
@@ -162,7 +163,7 @@ export default function RankPredictor() {
             </div>
 
             {limitError && (
-              <div className="card" style={{ padding: '0.75rem 1rem', marginBottom: '1rem', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#f87171', fontSize: '0.8rem' }}>
+              <div className="card" style={{ padding: '0.75rem 1rem', marginBottom: '1rem', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: 'var(--danger)', fontSize: '0.8rem' }}>
                 {limitError}
               </div>
             )}
@@ -241,13 +242,13 @@ export default function RankPredictor() {
               {/* Grid lines */}
               {[400, 500, 600, 700, 720].map(s => (
                 <line key={s} x1={scaleX(s)} y1={PY} x2={scaleX(s)} y2={H - 20}
-                  stroke="rgba(255,255,255,0.05)" strokeWidth="1" />
+                  stroke="color-mix(in srgb, var(--on-surface) 5%, transparent)" strokeWidth="1" />
               ))}
               {/* Gradient fill */}
               <defs>
                 <linearGradient id="graphGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#d32f2f" stopOpacity="0.3" />
-                  <stop offset="100%" stopColor="#d32f2f" stopOpacity="0" />
+                  <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.3" />
+                  <stop offset="100%" stopColor="var(--primary)" stopOpacity="0" />
                 </linearGradient>
               </defs>
               {/* Area fill */}
@@ -256,7 +257,7 @@ export default function RankPredictor() {
                 fill="url(#graphGrad)"
               />
               {/* Line */}
-              <path d={buildPath(GRAPH_POINTS)} fill="none" stroke="#d32f2f" strokeWidth="2.5" strokeLinecap="round" />
+              <path d={buildPath(GRAPH_POINTS)} fill="none" stroke="var(--primary)" strokeWidth="2.5" strokeLinecap="round" />
 
               {/* Current score marker */}
               <line x1={markerX} y1={PY} x2={markerX} y2={H - 20}
@@ -266,10 +267,10 @@ export default function RankPredictor() {
               {/* Axis labels */}
               {[400, 500, 600, 700].map(s => (
                 <text key={s} x={scaleX(s)} y={H - 4} textAnchor="middle"
-                  fontSize="8" fill="rgba(255,255,255,0.4)">{s}</text>
+                  fontSize="8" fill="var(--on-surface-variant)">{s}</text>
               ))}
-              <text x={PX - 4} y={PY + 4} textAnchor="end" fontSize="8" fill="rgba(255,255,255,0.4)">Rank</text>
-              <text x={W / 2} y={H - 4} textAnchor="middle" fontSize="8" fill="rgba(255,255,255,0.3)">Score →</text>
+              <text x={PX - 4} y={PY + 4} textAnchor="end" fontSize="8" fill="var(--on-surface-variant)">Rank</text>
+              <text x={W / 2} y={H - 4} textAnchor="middle" fontSize="8" fill="var(--on-surface-variant)">Score →</text>
             </svg>
 
             <div className="rank-graph-legend">
@@ -283,7 +284,7 @@ export default function RankPredictor() {
               </div>
               <div className="rank-graph-score">
                 <span style={{ color: 'var(--on-surface-variant)', fontSize: '0.72rem' }}>Percentile</span>
-                <span style={{ color: '#4ade80', fontWeight: 700 }}>Top {topPct}%</span>
+                <span style={{ color: 'var(--success)', fontWeight: 700 }}>Top {topPct}%</span>
               </div>
             </div>
           </div>
@@ -313,10 +314,10 @@ export default function RankPredictor() {
                       <h3>Score too low for current list</h3>
                       <p>Try improving Physics and Chemistry scores.</p>
                     </div>
-                  ) : matchingColleges.map(c => {
+                  ) : matchingColleges.map((c, idx) => {
                     const prob = getProbability(c)
                     return (
-                      <div key={c.name} className="college-card card">
+                      <div key={`${c.name}-${idx}`} className="college-card card">
                         <div className="college-top">
                           <div>
                             <span className="tier-badge" style={{ background: `var(--surface-container-highest)`, color: 'var(--primary)' }}>
@@ -324,17 +325,17 @@ export default function RankPredictor() {
                             </span>
                             <div className="college-name">{c.name}</div>
                             <div className="college-cutoff">
-                              State: {c.state} • Closing Rank: #{c.maxRank?.toLocaleString() || 'N/A'}
+                              State: {stateLabel(c.state)} • Closing Rank: #{c.maxRank?.toLocaleString() || 'N/A'}
                             </div>
                           </div>
-                          <div className="match-circle" style={{ '--mc': prob >= 80 ? '#4ade80' : prob >= 50 ? '#f8bd2a' : '#d32f2f' }}>
+                          <div className="match-circle" style={{ '--mc': prob >= 80 ? 'var(--success)' : prob >= 50 ? 'var(--secondary)' : 'var(--primary)' }}>
                             <span>{prob}%</span>
                           </div>
                         </div>
                         <div className="progress-bar" style={{ marginTop: '0.875rem' }}>
                           <div className="progress-fill" style={{
                             width: `${prob}%`,
-                            background: `linear-gradient(90deg, transparent, ${prob >= 80 ? '#4ade80' : prob >= 50 ? '#f8bd2a' : '#d32f2f'})`,
+                            background: `linear-gradient(90deg, transparent, ${prob >= 80 ? 'var(--success)' : prob >= 50 ? 'var(--secondary)' : 'var(--primary)'})`,
                             transition: 'width 0.5s ease',
                           }} />
                         </div>

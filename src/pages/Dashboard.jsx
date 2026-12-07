@@ -3,15 +3,21 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { apiFetch } from '../utils/api'
 import AnnouncementBanner from '../components/AnnouncementBanner'
+import { isPg } from '../utils/level'
 import './Dashboard.css'
 
 // Removed static QA_LIST
 
 const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
-const MONTH_NAME = 'April 2025'
-const TOTAL_DAYS = 30
-const START_DAY = 2
-const TODAY = new Date().getDate()
+// Calendar always reflects the real current month (Monday-first grid).
+const NOW = new Date()
+const MONTH_LONG = NOW.toLocaleString('en-US', { month: 'long' })
+const MONTH_NAME = `${MONTH_LONG} ${NOW.getFullYear()}`
+const TOTAL_DAYS = new Date(NOW.getFullYear(), NOW.getMonth() + 1, 0).getDate()
+const START_DAY = (new Date(NOW.getFullYear(), NOW.getMonth(), 1).getDay() + 6) % 7
+const TODAY = NOW.getDate()
+
+const PG_BRANCH_RE = /^(NEET PG|NEET MDS|INI-CET)/
 
 function getGreeting() {
   const h = new Date().getHours()
@@ -34,28 +40,40 @@ export default function Dashboard() {
   const [replyInputs, setReplyInputs] = useState({})
   const [replyingTo, setReplyingTo] = useState(null)
   const [postingReply, setPostingReply] = useState(false)
+  const [bangalore, setBangalore] = useState([])
+  const [curatedLoaded, setCuratedLoaded] = useState(false)   // admin-curated list came back non-empty
   const [recommendations, setRecommendations] = useState([
     { id: '1', name: 'SDU University Kolar',   location: 'Karnataka' },
     { id: '2', name: 'Aakash Medical College',  location: 'Rajasthan' },
     { id: '3', name: 'Saptagiri University',    location: 'Karnataka' },
   ])
 
+  const pg = isPg(user) && user?.role !== 'ADMIN'
+  const [pgReco, setPgReco] = useState({ loading: true, needsRank: false, items: [] })
+
   useEffect(() => {
     if (!user) { setLoadingStats(false); return }
     Promise.all([
       apiFetch('/user/stats').catch(() => null),
-      apiFetch('/user/attempts').catch(() => []),
+      pg ? Promise.resolve([]) : apiFetch('/user/attempts').catch(() => []),   // attempts are NEET UG mock tests
       apiFetch('/qa').catch(() => []),
-      fetch(`${import.meta.env.VITE_API_URL || ''}/api/recommendations`).then(r => r.json()).catch(() => null),
-    ]).then(([s, a, q, reco]) => {
+      pg
+        ? apiFetch('/predict/recommendations').catch(() => null)
+        : fetch(`${import.meta.env.VITE_API_URL || ''}/api/recommendations`).then(r => r.json()).catch(() => null),
+      apiFetch('/colleges/bangalore').catch(() => null),
+    ]).then(([s, a, q, reco, blr]) => {
       setStats(s)
       setRecentAttempts(a || [])
       setQaPosts(q || [])
-      if (Array.isArray(reco) && reco.length > 0) {
+      setBangalore(blr?.colleges || [])
+      if (pg) {
+        setPgReco({ loading: false, needsRank: !!reco?.needsRank, items: reco?.items || [] })
+      } else if (Array.isArray(reco) && reco.length > 0) {
         setRecommendations(reco.map(c => ({ id: c.id, name: c.name, location: c.state || '' })))
+        setCuratedLoaded(true)
       }
     }).finally(() => setLoadingStats(false))
-  }, [user])
+  }, [user, pg])
 
   const handlePostQuestion = async (e) => {
     e.preventDefault()
@@ -105,37 +123,89 @@ export default function Dashboard() {
     if (d > 0) STREAK_DAYS.add(d)
   }
 
-  const STAT_CARDS = [
+  const UG_STAT_CARDS = [
     {
       label: 'Mock Tests Taken',
       value: loadingStats ? '—' : (stats?.testsTaken ?? user?.testsTaken ?? 0).toString(),
       icon: 'quiz',
       delta: stats?.weeklyAttempts ? `+${stats.weeklyAttempts} this week` : 'Start testing!',
-      color: '#d32f2f'
+      color: 'var(--primary)'
     },
     {
       label: 'Avg Score',
       value: loadingStats ? '—' : `${Math.round(stats?.avgScore ?? user?.avgScore ?? 0)}%`,
       icon: 'analytics',
       delta: stats?.avgScore > 70 ? '🔥 Above average!' : 'Keep improving',
-      color: '#f8bd2a'
+      color: 'var(--secondary)'
     },
     {
-      label: 'Best Rank',
+      label: pg ? 'NEET PG Rank' : 'Best Rank',
       value: loadingStats ? '—' : (stats?.bestRank ? `#${stats.bestRank.toLocaleString()}` : 'TBD'),
       icon: 'insights',
-      delta: 'Use Rank Predictor',
-      color: '#60a5fa'
+      delta: pg ? (stats?.bestRank ? 'Find your seats' : 'Add rank in Profile') : 'Use Rank Predictor',
+      color: 'var(--info)'
     },
     {
       label: 'Study Streak',
       value: loadingStats ? '—' : `${stats?.streak ?? user?.streak ?? streakCount}d`,
       icon: 'local_fire_department',
       delta: streakCount > 5 ? 'Personal best! 🎉' : 'Build your streak!',
-      color: '#4ade80'
+      color: 'var(--success)'
     },
   ]
 
+
+  const PG_STAT_CARDS = [
+    {
+      label: 'NEET PG Rank',
+      value: loadingStats ? '—' : (stats?.bestRank ? `#${stats.bestRank.toLocaleString()}` : 'TBD'),
+      icon: 'insights',
+      delta: loadingStats ? ' ' : (stats?.bestRank ? 'From your profile' : 'Add rank in Profile'),
+      color: 'var(--primary)'
+    },
+    {
+      label: 'Category',
+      value: user?.category || '—',
+      icon: 'groups',
+      delta: user?.category ? 'Used for seat matching' : 'Set in Profile',
+      color: 'var(--secondary)'
+    },
+    {
+      label: 'Home State',
+      value: user?.domicile || '—',
+      icon: 'location_on',
+      delta: user?.domicile ? 'For state quota' : 'Set in Profile',
+      color: 'var(--info)'
+    },
+    {
+      label: 'Study Streak',
+      value: loadingStats ? '—' : `${stats?.streak ?? user?.streak ?? streakCount}d`,
+      icon: 'local_fire_department',
+      delta: streakCount > 5 ? 'Personal best! 🎉' : 'Build your streak!',
+      color: 'var(--success)'
+    },
+  ]
+  const STAT_CARDS = pg ? PG_STAT_CARDS : UG_STAT_CARDS
+
+  // PG: real AIQ seats from the cutoff data. UG: the admin-curated list first, then the Bangalore
+  // directory (every medical college / health university there), each opening its full profile.
+  const RECO_PREVIEW = 4
+  const norm = (s) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '')
+  const directoryCards = bangalore.map(c => ({
+    id: `blr-${c.slug}`, slug: c.slug, name: c.name, location: `${c.city}, ${c.state}`,
+    sub: [c.ownership, c.mbbsIntake !== null && !pg ? `${c.mbbsIntake} MBBS seats` : null].filter(Boolean).join(' · '),
+  }))
+  const recoCards = pg
+    ? pgReco.items.map((c, i) => ({
+        id: `pg-${i}`, name: c.name, location: c.state,
+        sub: `${c.course} · AIQ closing rank ${c.cutoff.toLocaleString()}`,
+      }))
+    : (() => {
+        // Placeholder cards only while there is nothing real to show.
+        const curated = curatedLoaded || bangalore.length === 0 ? recommendations : []
+        return [...curated, ...directoryCards.filter(d => !curated.some(r => norm(r.name) === norm(d.name)))]
+      })()
+  const visibleCards = recoCards.slice(0, RECO_PREVIEW)
 
   // Calendar
   const blanks = Array(START_DAY).fill(null)
@@ -163,22 +233,41 @@ export default function Dashboard() {
           <p className="welcome-sub">{getGreeting()},</p>
           <h1 className="welcome-name">{firstName} <span className="wave">👋</span></h1>
           <p className="welcome-meta">
-            {user?.branch || 'NEET Aspirant'}&nbsp;·&nbsp;
+            {pg
+              ? (PG_BRANCH_RE.test(user?.branch || '') ? user.branch : 'NEET PG Aspirant')
+              : (user?.branch && !PG_BRANCH_RE.test(user.branch) ? user.branch : 'NEET Aspirant')}&nbsp;·&nbsp;
             {user?.targetYear ? `Target ${user.targetYear}` : 'Campus Bull'}&nbsp;·&nbsp;
             <span style={{ color: user?.isPro ? 'var(--primary)' : 'var(--on-surface-variant)' }}>
-              {user?.isPro ? '⭐ PRO Member' : user ? 'Free Plan' : 'Guest'}
+              {user?.isPro
+                ? `⭐ PRO Member${user.proExpiresAt ? ` · till ${new Date(user.proExpiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}`
+                : user ? 'Free Plan' : 'Guest'}
             </span>
           </p>
         </div>
         <div className="dash-actions">
-          <Link to="/dashboard/mock-tests" className="btn-primary">
-            <span className="material-icons">play_arrow</span>
-            Start Mock Test
-          </Link>
-          <Link to="/dashboard/rank-predictor" className="btn-secondary">
-            <span className="material-icons">insights</span>
-            Predict Rank
-          </Link>
+          {pg ? (
+            <>
+              <Link to="/dashboard/college-predictor" className="btn-primary">
+                <span className="material-icons">account_balance</span>
+                Find PG Seats
+              </Link>
+              <Link to="/dashboard/profile" className="btn-secondary">
+                <span className="material-icons">manage_accounts</span>
+                Update Profile
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link to="/dashboard/mock-tests" className="btn-primary">
+                <span className="material-icons">play_arrow</span>
+                Start Mock Test
+              </Link>
+              <Link to="/dashboard/rank-predictor" className="btn-secondary">
+                <span className="material-icons">insights</span>
+                Predict Rank
+              </Link>
+            </>
+          )}
         </div>
       </div>
 
@@ -206,13 +295,13 @@ export default function Dashboard() {
               <p className="section-label">Recent Test Results</p>
               <div className="card" style={{ padding: '1rem' }}>
                 {recentAttempts.slice(0, 4).map((a, i) => (
-                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.7rem 0', borderBottom: i < 3 ? '1px solid rgba(255,255,255,0.05)' : 'none' }}>
+                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.7rem 0', borderBottom: i < 3 ? '1px solid color-mix(in srgb, var(--on-surface) 5%, transparent)' : 'none' }}>
                     <div>
                       <div style={{ fontWeight: 600, fontSize: '0.88rem' }}>{a.test?.title}</div>
                       <div style={{ fontSize: '0.72rem', color: 'var(--on-surface-variant)', marginTop: '0.2rem' }}>{new Date(a.createdAt).toLocaleDateString()}</div>
                     </div>
                     <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontWeight: 700, color: a.score / a.totalMarks >= 0.7 ? '#4ade80' : '#f8bd2a', fontSize: '1rem' }}>
+                      <div style={{ fontWeight: 700, color: a.score / a.totalMarks >= 0.7 ? 'var(--success)' : 'var(--secondary)', fontSize: '1rem' }}>
                         {Math.round((a.score / a.totalMarks) * 100)}%
                       </div>
                       <div style={{ fontSize: '0.7rem', color: 'var(--on-surface-variant)' }}>{a.score}/{a.totalMarks}</div>
@@ -228,9 +317,25 @@ export default function Dashboard() {
         {/* Right: Recommendations + CTA */}
         <div className="dash-col-right">
           <section className="animate-in">
-            <p className="section-label">Top Recommendations</p>
+            <p className="section-label">{pg ? 'Top PG Matches' : 'Top Recommendations'}</p>
             <div className="reco-list">
-              {recommendations.map(r => (
+              {pg && !pgReco.loading && recoCards.length === 0 && (
+                <div className="reco-card card">
+                  <p style={{ fontSize: '0.88rem', lineHeight: 1.5 }}>
+                    {pgReco.needsRank
+                      ? 'Add your NEET PG rank in your profile to see the seats you can reach.'
+                      : 'No AIQ seats found for your rank and category yet. Try the College Predictor with other quotas.'}
+                  </p>
+                  <button
+                    className="btn-primary"
+                    style={{ marginTop: '0.75rem', width: '100%', justifyContent: 'center', padding: '0.5rem' }}
+                    onClick={() => navigate(pgReco.needsRank ? '/dashboard/profile' : '/dashboard/college-predictor')}
+                  >
+                    {pgReco.needsRank ? 'Add my rank' : 'Open College Predictor'}
+                  </button>
+                </div>
+              )}
+              {visibleCards.map(r => (
                 <div key={r.name} className="reco-card card">
                   <div className="reco-top">
                     <div>
@@ -239,17 +344,28 @@ export default function Dashboard() {
                         <span className="material-icons" style={{ fontSize: '0.8rem', color: 'var(--on-surface-variant)' }}>location_on</span>
                         {r.location}
                       </div>
+                      {r.sub && <div className="reco-rank" style={{ marginTop: '0.2rem' }}>{r.sub}</div>}
                     </div>
                   </div>
                   <button
                     className="btn-primary"
                     style={{ marginTop: '0.75rem', width: '100%', justifyContent: 'center', padding: '0.5rem' }}
-                    onClick={() => navigate('/dashboard/personalized-guide')}
+                    onClick={() => navigate(r.slug ? `/dashboard/bangalore-colleges?c=${r.slug}` : '/dashboard/personalized-guide')}
                   >
-                    Apply
+                    {r.slug ? 'View details' : 'Apply'}
                   </button>
                 </div>
               ))}
+              {bangalore.length > 0 && (
+                <Link
+                  to="/dashboard/bangalore-colleges"
+                  className="btn-secondary"
+                  style={{ justifyContent: 'center' }}
+                >
+                  <span className="material-icons">location_city</span>
+                  {pg ? 'Browse' : `View all ${bangalore.length}`} Bangalore colleges
+                </Link>
+              )}
             </div>
           </section>
 
@@ -301,12 +417,18 @@ export default function Dashboard() {
           <div className="quick-links animate-in">
             <p className="section-label" style={{ marginBottom: '0.75rem' }}>Quick Access</p>
             <div className="quick-grid">
-              {[
-                { to: '/dashboard/rank-predictor',    icon: 'insights',         label: 'Rank Predictor', color: '#d32f2f' },
-                { to: '/dashboard/mock-tests',        icon: 'quiz',             label: 'Mock Tests',     color: '#f8bd2a' },
-                { to: '/dashboard/college-predictor', icon: 'account_balance',  label: 'College Finder', color: '#4ade80' },
-                { to: '/dashboard/profile',           icon: 'manage_accounts',  label: 'My Profile',     color: '#a78bfa' },
-              ].map(q => (
+              {(pg ? [
+                { to: '/dashboard/college-predictor',  icon: 'account_balance',   label: 'PG College Finder', color: 'var(--success)' },
+                { to: '/dashboard/percentile',         icon: 'percent',           label: 'Percentile Generator', color: 'var(--primary)' },
+                { to: '/dashboard/pg-papers',          icon: 'library_books',     label: 'PG Papers',         color: 'var(--info)' },
+                { to: '/dashboard/personalized-guide', icon: 'workspace_premium', label: 'PG Packages',       color: 'var(--secondary)' },
+                { to: '/dashboard/profile',            icon: 'manage_accounts',   label: 'My Profile',        color: 'var(--violet)' },
+              ] : [
+                { to: '/dashboard/rank-predictor',    icon: 'insights',         label: 'Rank Predictor', color: 'var(--primary)' },
+                { to: '/dashboard/mock-tests',        icon: 'quiz',             label: 'Mock Tests',     color: 'var(--secondary)' },
+                { to: '/dashboard/college-predictor', icon: 'account_balance',  label: 'College Finder', color: 'var(--success)' },
+                { to: '/dashboard/profile',           icon: 'manage_accounts',  label: 'My Profile',     color: 'var(--violet)' },
+              ]).map(q => (
                 <Link key={q.to} to={q.to} className="quick-item">
                   <span className="material-icons" style={{ color: q.color, fontSize: '1.5rem' }}>{q.icon}</span>
                   <span>{q.label}</span>
@@ -329,7 +451,9 @@ export default function Dashboard() {
               padding: '0.75rem 1rem', color: 'var(--on-surface)', fontSize: '0.9rem',
               outline: 'none', resize: 'vertical', boxSizing: 'border-box', display: 'block'
             }}
-            placeholder="Ask a counselling question — e.g. With rank 45,000 OBC, which state counselling should I prefer?"
+            placeholder={pg
+              ? 'Ask a PG counselling question — e.g. With NEET PG rank 18,000 OBC, which MD/MS branches can I get in AIQ round 1?'
+              : 'Ask a counselling question — e.g. With rank 45,000 OBC, which state counselling should I prefer?'}
             value={newQuestion}
             onChange={e => setNewQuestion(e.target.value)}
           />
@@ -353,7 +477,7 @@ export default function Dashboard() {
                 <div style={{ flex: 1 }}>
                   <div style={{ fontSize: '0.75rem', color: 'var(--on-surface-variant)', marginBottom: '0.25rem' }}>
                     {qa.user?.name || 'Student'} · {new Date(qa.createdAt).toLocaleDateString()}
-                    {qa.status === 'PENDING' && <span style={{ marginLeft: '0.5rem', fontSize: '0.7rem', color: '#f8bd2a', background: '#f8bd2a15', padding: '0.1rem 0.4rem', borderRadius: '1rem' }}>Pending</span>}
+                    {qa.status === 'PENDING' && <span style={{ marginLeft: '0.5rem', fontSize: '0.7rem', color: 'var(--secondary)', background: 'color-mix(in srgb, var(--secondary) 15%, transparent)', padding: '0.1rem 0.4rem', borderRadius: '1rem' }}>Pending</span>}
                   </div>
                   <p style={{ fontSize: '0.92rem', fontWeight: 600, lineHeight: 1.45, color: 'var(--on-surface)' }}>{qa.content}</p>
                 </div>
@@ -363,13 +487,13 @@ export default function Dashboard() {
                 <div style={{ marginTop: '0.75rem', marginLeft: '2.75rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                   {qa.answers.map(ans => (
                     <div key={ans.id} style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start' }}>
-                      <div style={{ width: 26, height: 26, borderRadius: '50%', background: ans.user?.role === 'ADMIN' ? '#4ade8022' : 'var(--surface-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                        <span className="material-icons" style={{ fontSize: '0.85rem', color: ans.user?.role === 'ADMIN' ? '#4ade80' : 'var(--on-surface-variant)' }}>
+                      <div style={{ width: 26, height: 26, borderRadius: '50%', background: ans.user?.role === 'ADMIN' ? 'color-mix(in srgb, var(--success) 13%, transparent)' : 'var(--surface-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <span className="material-icons" style={{ fontSize: '0.85rem', color: ans.user?.role === 'ADMIN' ? 'var(--success)' : 'var(--on-surface-variant)' }}>
                           {ans.user?.role === 'ADMIN' ? 'verified' : 'person'}
                         </span>
                       </div>
-                      <div style={{ flex: 1, background: ans.user?.role === 'ADMIN' ? '#4ade8010' : 'var(--surface-container-highest)', borderRadius: '0.5rem', padding: '0.6rem 0.75rem', borderLeft: ans.user?.role === 'ADMIN' ? '3px solid #4ade80' : '3px solid var(--outline-variant)' }}>
-                        <div style={{ fontSize: '0.72rem', fontWeight: 700, color: ans.user?.role === 'ADMIN' ? '#4ade80' : 'var(--on-surface-variant)', marginBottom: '0.2rem' }}>
+                      <div style={{ flex: 1, background: ans.user?.role === 'ADMIN' ? 'color-mix(in srgb, var(--success) 6%, transparent)' : 'var(--surface-container-highest)', borderRadius: '0.5rem', padding: '0.6rem 0.75rem', borderLeft: ans.user?.role === 'ADMIN' ? '3px solid var(--success)' : '3px solid var(--outline-variant)' }}>
+                        <div style={{ fontSize: '0.72rem', fontWeight: 700, color: ans.user?.role === 'ADMIN' ? 'var(--success)' : 'var(--on-surface-variant)', marginBottom: '0.2rem' }}>
                           {ans.user?.name || 'User'}{ans.user?.role === 'ADMIN' ? ' · Expert' : ''}
                         </div>
                         <p style={{ fontSize: '0.85rem', color: 'var(--on-surface)', lineHeight: 1.5 }}>{ans.content}</p>
@@ -420,10 +544,10 @@ export default function Dashboard() {
       {/* Calendar Tooltip */}
       {tooltip && (
         <div className="cal-tooltip" style={{ position: 'fixed', top: tooltip.top - 52, left: tooltip.left, transform: 'translateX(-50%)', zIndex: 999, pointerEvents: 'none' }}>
-          <div className="cal-tooltip-title">April {tooltip.day}, 2025</div>
+          <div className="cal-tooltip-title">{MONTH_LONG} {tooltip.day}, {NOW.getFullYear()}</div>
           {STREAK_DAYS.has(tooltip.day) && tooltip.day <= TODAY ? (
             <div className="cal-tooltip-streak">
-              <span className="material-icons" style={{ fontSize: '0.85rem', color: '#f97316' }}>local_fire_department</span>
+              <span className="material-icons" style={{ fontSize: '0.85rem', color: 'var(--orange)' }}>local_fire_department</span>
               Day {[...STREAK_DAYS].filter(d => d <= tooltip.day).length} of streak!
             </div>
           ) : tooltip.day > TODAY ? (
